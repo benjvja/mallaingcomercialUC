@@ -1,26 +1,21 @@
-// Los datos de las mallas (datasets y colorSets) están en data.js
+// Los datos de las mallas (datasets, colorSets) están en data.js y los minors en minors.js
 
-var carreras = {
-	'ICOMA': 'Comercial Administración',
-	'ICOME': 'Comercial Economía'
+var MENCIONES = {
+	ICOMA: 'Administración de Empresas',
+	ICOME: 'Economía'
 };
-
-var current_malla = 'ICOMA';
-var params = new URLSearchParams(window.location.search);
-if (params.has('m') && datasets[params.get('m')]) {
-	current_malla = params.get('m');
-}
+// Espacios de "Optativo de Profundización ó Curso de Minor" que se llenan con el minor elegido
+var SLOTS_MINOR = ["OPM1", "OPM2", "OPM3", "OPM4", "OPM5"];
+var COL_WIDTH = 130;
+var _s = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
 
 var scaleX = 1, scaleY = 1;
 var malla = {};
 var all_ramos = {};
 var total_creditos = 0;
 var total_ramos = 0;
-var cache_variable = 'approvedRamos_' + current_malla;
-var _s = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
 
-// Ancho de cada columna (semestre) antes de escalar
-var COL_WIDTH = 130;
+/* ---------- estado guardado en el navegador ---------- */
 
 function storageGet(key) {
 	try { return localStorage.getItem(key); } catch (e) { return null; }
@@ -28,27 +23,134 @@ function storageGet(key) {
 function storageSet(key, value) {
 	try { localStorage.setItem(key, value); } catch (e) { /* modo privado, etc. */ }
 }
+function leerJSON(key, porDefecto) {
+	try { return JSON.parse(storageGet(key)) || porDefecto; } catch (e) { return porDefecto; }
+}
 
-d3.select("#carrera").text(carreras[current_malla]);
-document.title = "Malla Interactiva " + carreras[current_malla];
-d3.selectAll(".navbar a").classed("activo", function() {
-	return this.getAttribute("href") === "?m=" + current_malla;
-});
+var estado = {
+	mencion: storageGet("malla_mencion") || "ICOMA",
+	minor: storageGet("malla_minor") || "",
+	// cursos elegidos por cada minor: { INN: ["EAA209D", ...], ... }
+	cursosMinor: leerJSON("malla_cursos_minor", {}),
+	// siglas aprobadas (compartidas entre menciones)
+	aprobados: new Set((storageGet("malla_aprobados") || "").split(",").filter(Boolean))
+};
 
-main_function(datasets[current_malla], colorSets[current_malla]);
+// Migrar el progreso de la versión anterior (una lista por mención)
+if (storageGet("malla_aprobados") === null) {
+	["approvedRamos_ICOMA", "approvedRamos_ICOME"].forEach(function(k) {
+		(storageGet(k) || "").split(",").filter(Boolean).forEach(function(s) { estado.aprobados.add(s); });
+	});
+}
 
-function main_function(data, colorBySector) {
+// Los links antiguos ?m=ICOMA / ?m=ICOME siguen funcionando
+var params = new URLSearchParams(window.location.search);
+if (params.has('m') && datasets[params.get('m')]) estado.mencion = params.get('m');
+if (!datasets[estado.mencion]) estado.mencion = "ICOMA";
+if (estado.minor && !MINORS[estado.minor]) estado.minor = "";
+
+function guardarEstado() {
+	storageSet("malla_mencion", estado.mencion);
+	storageSet("malla_minor", estado.minor);
+	storageSet("malla_cursos_minor", JSON.stringify(estado.cursosMinor));
+	storageSet("malla_aprobados", Array.from(estado.aprobados).join(","));
+}
+
+function cursosElegidos() {
+	if (!estado.minor) return [];
+	return estado.cursosMinor[estado.minor] || [];
+}
+
+function cursoMinor(sigla) {
+	var m = MINORS[estado.minor];
+	if (!m) return null;
+	for (var i = 0; i < m.cursos.length; i++) if (m.cursos[i].s === sigla) return m.cursos[i];
+	return null;
+}
+
+/* ---------- requisitos con texto UC ("A o (B y C(c))") ---------- */
+
+// Devuelve una función (aprobados) => bool. Los correquisitos "(c)" no bloquean.
+function compilarRequisito(texto) {
+	var tokens = (texto || "").match(/[A-Z]{3}\d{3}[A-Z0-9]?(\(c\))?|\(|\)|\by\b|\bo\b/g) || [];
+	var pos = 0;
+	function expr() {
+		var f = term();
+		while (tokens[pos] === "o") {
+			pos++;
+			var a = f, b = term();
+			f = (function(a, b) { return function(ap) { return a(ap) || b(ap); }; })(a, b);
+		}
+		return f;
+	}
+	function term() {
+		var f = factor();
+		while (tokens[pos] === "y") {
+			pos++;
+			var a = f, b = factor();
+			f = (function(a, b) { return function(ap) { return a(ap) && b(ap); }; })(a, b);
+		}
+		return f;
+	}
+	function factor() {
+		var t = tokens[pos++];
+		if (t === "(") {
+			var f = expr();
+			if (tokens[pos] === ")") pos++;
+			return f;
+		}
+		if (!t) return function() { return true; };
+		if (/\(c\)$/.test(t)) return function() { return true; };
+		return function(ap) { return ap.has(t); };
+	}
+	if (!tokens.length) return function() { return true; };
+	try { return expr(); } catch (e) { return function() { return true; }; }
+}
+
+/* ---------- dibujo de la malla ---------- */
+
+function datosConMinor() {
+	var base = datasets[estado.mencion];
+	var elegidos = cursosElegidos();
+	var data = {};
+	Object.keys(base).forEach(function(sem) {
+		data[sem] = base[sem].map(function(r) {
+			var i = SLOTS_MINOR.indexOf(r[1]);
+			if (i === -1 || !elegidos[i]) return r;
+			var c = cursoMinor(elegidos[i]);
+			if (!c) return r;
+			return [c.n, c.s, c.c, "MINOR", [], [], c.r];
+		});
+	});
+	return data;
+}
+
+function dibujarMalla() {
+	var data = datosConMinor(),
+		colorBySector = colorSets[estado.mencion];
+
+	d3.select(".canvas").selectAll("*").remove();
+	d3.select(".color-description").selectAll("*").remove();
+	APPROVED = [];
+	malla = {};
+	all_ramos = {};
+	total_creditos = 0;
+	total_ramos = 0;
+
 	var semesterKeys = Object.keys(data).sort(function(a, b) {
 		return parseInt(a.slice(1), 10) - parseInt(b.slice(1), 10);
 	});
 
-	// Construir los ramos
 	var id = 1, longest_semester = 0;
 	semesterKeys.forEach(function(key) {
 		malla[key] = {};
 		longest_semester = Math.max(longest_semester, data[key].length);
 		data[key].forEach(function(r) {
 			var nuevo = new Ramo(r[0], r[1], r[2], r[3], r[4], id++, colorBySector, r[5]);
+			if (r[6] !== undefined) {
+				nuevo.reqFn = compilarRequisito(r[6]);
+				nuevo.reqTexto = r[6] || "Sin requisitos";
+			}
 			malla[key][r[1]] = nuevo;
 			all_ramos[r[1]] = nuevo;
 			total_creditos += r[2];
@@ -71,7 +173,7 @@ function main_function(data, colorBySector) {
 		.attr("height", height);
 	var drawer = svg.append('g').attr('transform', 'translate(10, 20)');
 
-	// Leyenda (solo los sectores que aparecen en esta malla)
+	// Leyenda (solo los sectores que aparecen)
 	var usados = new Set();
 	Object.keys(all_ramos).forEach(function(k) { usados.add(all_ramos[k].sector); });
 	Object.keys(colorBySector).filter(function(k) { return usados.has(k); }).forEach(function(key) {
@@ -81,14 +183,13 @@ function main_function(data, colorBySector) {
 		item.append("span").text(colorBySector[key][1]);
 	});
 
-	// Dibujar semestres
 	var globalX = 0;
 	semesterKeys.forEach(function(semKey, i) {
 		var globalY = 0;
 		drawer.append("rect")
 			.attr("x", globalX).attr("y", globalY)
 			.attr("width", 120 * scaleX).attr("height", 30 * scaleY)
-			.attr("fill", 'gray');
+			.attr("fill", i >= 8 ? '#2b5797' : 'gray');
 		drawer.append("text")
 			.attr('x', globalX + 60 * scaleX)
 			.attr('y', globalY + 20 * scaleY)
@@ -108,16 +209,10 @@ function main_function(data, colorBySector) {
 	drawer.selectAll(".ramo-label")
 		.call(wrap, 115 * scaleX, (100 - 100 / 5 * 2) * scaleY);
 
-	// Recuperar ramos aprobados guardados (ignorando siglas que ya no existen,
-	// por ejemplo si la malla se actualizó)
-	var guardado = storageGet(cache_variable);
-	if (guardado) {
-		guardado.split(",").forEach(function(sigla) {
-			if (all_ramos[sigla] && !all_ramos[sigla].isApproved()) {
-				all_ramos[sigla].approveRamo(true);
-			}
-		});
-	}
+	// Marcar los aprobados guardados
+	estado.aprobados.forEach(function(sigla) {
+		if (all_ramos[sigla] && !all_ramos[sigla].isApproved()) all_ramos[sigla].approveRamo(true);
+	});
 
 	onRamosChange = actualizar;
 	actualizar();
@@ -125,18 +220,186 @@ function main_function(data, colorBySector) {
 
 // Revisa prerrequisitos, actualiza los créditos y guarda el progreso
 function actualizar() {
-	Object.keys(all_ramos).forEach(function(k) { all_ramos[k].verifyPrer(); });
+	Object.keys(all_ramos).forEach(function(k) {
+		var r = all_ramos[k];
+		if (r.isApproved()) estado.aprobados.add(k); else estado.aprobados.delete(k);
+		r.verifyPrer();
+	});
 
 	var current_credits = 0;
 	APPROVED.forEach(function(r) { current_credits += r.creditos; });
 	var pctCreditos = total_creditos ? Math.floor(current_credits * 100 / total_creditos) : 0;
-	var pctRamos = total_ramos ? Math.floor(APPROVED.length * 100 / total_ramos) : 0;
 	d3.select("#creditos").text(current_credits + " de " + total_creditos +
-		" (" + pctCreditos + "%) · Ramos: " + APPROVED.length + " de " + total_ramos +
-		" (" + pctRamos + "%)");
+		" (" + pctCreditos + "%) · Ramos: " + APPROVED.length + " de " + total_ramos);
 
-	storageSet(cache_variable, APPROVED.map(function(r) { return r.sigla; }).join(","));
+	guardarEstado();
+	dibujarPanelMinor();
 }
+
+/* ---------- controles: mención y minor ---------- */
+
+function elegirMencion(m) {
+	if (!datasets[m] || m === estado.mencion) return;
+	estado.mencion = m;
+	try { history.replaceState(null, "", "?m=" + m); } catch (e) {}
+	actualizarControles();
+	dibujarMalla();
+}
+
+function elegirMinor(m) {
+	estado.minor = MINORS[m] ? m : "";
+	actualizarControles();
+	dibujarMalla();
+}
+
+function actualizarControles() {
+	d3.selectAll(".mencion-btn")
+		.classed("activo", function() { return this.dataset.m === estado.mencion; })
+		.attr("aria-pressed", function() { return this.dataset.m === estado.mencion; });
+	d3.select("#carrera").text("Mención " + MENCIONES[estado.mencion]);
+	document.title = "Malla Interactiva Ing. Comercial UC · " + MENCIONES[estado.mencion];
+	document.getElementById("minor-select").value = estado.minor;
+}
+
+function iniciarControles() {
+	var select = d3.select("#minor-select");
+	select.append("option").attr("value", "").text("Sin elegir todavía");
+	Object.keys(MINORS).forEach(function(k) {
+		select.append("option").attr("value", k).text(MINORS[k].nombre);
+	});
+	select.on("change", function() { elegirMinor(this.value); });
+	d3.selectAll(".mencion-btn").on("click", function() { elegirMencion(this.dataset.m); });
+	d3.select("#buscar-curso").on("input", dibujarPanelMinor);
+	d3.select("#solo-disponibles").on("change", dibujarPanelMinor);
+	actualizarControles();
+}
+
+/* ---------- panel del minor ---------- */
+
+// Por qué un curso no se puede elegir (o "" si se puede)
+function motivoBloqueo(c, elegidos) {
+	if (elegidos.indexOf(c.s) !== -1) return "";
+	var base = datasets[estado.mencion];
+	var enMalla = Object.keys(base).some(function(sem) {
+		return base[sem].some(function(r) { return r[1] === c.s; });
+	});
+	if (enMalla) return "Ya es obligatorio en tu malla";
+	if (c.nota && estado.mencion === "ICOME" && c.s === "EAE3210") return "No cuenta para el minor en la mención Economía";
+	var eq = (c.eq || []).filter(function(s) { return elegidos.indexOf(s) !== -1; });
+	if (eq.length) return "Equivalente a " + eq.join(", ") + ", que ya elegiste";
+	if (elegidos.length >= SLOTS_MINOR.length) return "Ya llenaste los " + SLOTS_MINOR.length + " espacios";
+	return "";
+}
+
+function textoRequisito(c, aprobados) {
+	// Resalta cada sigla según si ya está aprobada
+	var cont = document.createElement("span");
+	if (!c.r) { cont.textContent = "Sin requisitos"; return cont; }
+	c.r.split(/([A-Z]{3}\d{3}[A-Z0-9]?)/).forEach(function(parte) {
+		if (/^[A-Z]{3}\d{3}[A-Z0-9]?$/.test(parte)) {
+			var s = document.createElement("span");
+			s.textContent = parte;
+			if (aprobados.has(parte)) {
+				s.className = "req-ok"; s.title = "Aprobado";
+			} else if (all_ramos[parte]) {
+				s.className = "req-falta"; s.title = all_ramos[parte].nombre + " (no aprobado)";
+			} else {
+				s.className = "req-otro"; s.title = "Sigla de otro plan o que no está en tu malla";
+			}
+			cont.appendChild(s);
+		} else {
+			cont.appendChild(document.createTextNode(parte));
+		}
+	});
+	return cont;
+}
+
+function dibujarPanelMinor() {
+	var panel = d3.select("#panel-minor");
+	var m = MINORS[estado.minor];
+	panel.style("display", m ? null : "none");
+	if (!m) return;
+
+	var elegidos = cursosElegidos();
+	var aprobados = new Set(APPROVED.map(function(r) { return r.sigla; }));
+
+	d3.select("#minor-titulo").text(m.nombre + (m.codigo ? " (" + m.codigo + ")" : ""));
+	d3.select("#minor-descripcion").text(m.descripcion);
+	d3.select("#minor-regla").text(m.regla);
+
+	// Progreso
+	var creditos = 0, creditosAprob = 0, tieneMinimo = false;
+	elegidos.forEach(function(s) {
+		var c = cursoMinor(s);
+		if (!c) return;
+		creditos += c.c;
+		if (aprobados.has(s)) creditosAprob += c.c;
+		if (c.m) tieneMinimo = true;
+	});
+	var hayMinimos = m.cursos.some(function(c) { return c.m; });
+	var prog = d3.select("#minor-progreso").html("");
+	function chip(ok, texto) {
+		prog.append("span").attr("class", "chip " + (ok ? "chip-ok" : "chip-pend")).text((ok ? "✓ " : "• ") + texto);
+	}
+	chip(elegidos.length >= 5, "Cursos elegidos: " + elegidos.length + " de 5");
+	chip(creditos >= 50, "Créditos elegidos: " + creditos + " de 50");
+	if (hayMinimos) chip(tieneMinimo, tieneMinimo ? "Incluye curso mínimo" : "Falta un curso mínimo");
+	chip(creditosAprob >= 50, "Aprobados: " + creditosAprob + " cr.");
+
+	// Lista de cursos
+	var filtro = (document.getElementById("buscar-curso").value || "").trim().toLowerCase();
+	var soloDisponibles = document.getElementById("solo-disponibles").checked;
+	var lista = d3.select("#minor-cursos");
+	var scroll = lista.node().scrollTop;
+	lista.html("");
+	var mostrados = 0;
+
+	var cursos = m.cursos.slice().sort(function(a, b) {
+		return (elegidos.indexOf(a.s) === -1) - (elegidos.indexOf(b.s) === -1) || (b.m || 0) - (a.m || 0);
+	});
+	cursos.forEach(function(c) {
+		var elegido = elegidos.indexOf(c.s) !== -1;
+		var cumple = compilarRequisito(c.r)(aprobados);
+		var bloqueo = motivoBloqueo(c, elegidos);
+		if (filtro && (c.s + " " + c.n).toLowerCase().indexOf(filtro) === -1) return;
+		if (soloDisponibles && !elegido && (!cumple || bloqueo)) return;
+		mostrados++;
+
+		var fila = lista.append("label").attr("class", "curso" + (elegido ? " elegido" : "") + (bloqueo ? " bloqueado" : ""));
+		fila.append("input").attr("type", "checkbox")
+			.property("checked", elegido)
+			.property("disabled", !!bloqueo)
+			.on("change", function() { alternarCurso(c.s, this.checked); });
+		var info = fila.append("div").attr("class", "curso-info");
+		var titulo = info.append("div").attr("class", "curso-titulo");
+		titulo.append("strong").text(c.s);
+		titulo.append("span").text(" " + c.n);
+		var meta = info.append("div").attr("class", "curso-meta");
+		meta.append("span").attr("class", "tag").text(c.c + " cr.");
+		if (c.m) meta.append("span").attr("class", "tag tag-minimo").text("Mínimo");
+		if (aprobados.has(c.s)) meta.append("span").attr("class", "tag tag-ok").text("Aprobado");
+		else meta.append("span").attr("class", "tag " + (cumple ? "tag-ok" : "tag-falta"))
+			.text(cumple ? "Puedes tomarlo" : "Te faltan requisitos");
+		var req = info.append("div").attr("class", "curso-req");
+		req.append("span").text("Requisitos: ");
+		req.node().appendChild(textoRequisito(c, aprobados));
+		if (bloqueo) info.append("div").attr("class", "curso-nota").text(bloqueo);
+		else if (c.nota) info.append("div").attr("class", "curso-nota").text(c.nota);
+	});
+	if (!mostrados) lista.append("p").attr("class", "vacio").text("No hay cursos que coincidan con el filtro.");
+	lista.node().scrollTop = scroll;
+}
+
+function alternarCurso(sigla, agregar) {
+	var lista = (estado.cursosMinor[estado.minor] || []).slice();
+	var i = lista.indexOf(sigla);
+	if (agregar && i === -1 && lista.length < SLOTS_MINOR.length) lista.push(sigla);
+	if (!agregar && i !== -1) lista.splice(i, 1);
+	estado.cursosMinor[estado.minor] = lista;
+	dibujarMalla();
+}
+
+/* ---------- utilidades ---------- */
 
 // Encaja el texto en un rectángulo dado. Si el texto no cabe, se achica la letra.
 function wrap(text, width, height) {
@@ -172,7 +435,6 @@ function wrap(text, width, height) {
 		if (textLines === 1) {
 			text.selectAll('tspan').attr('y', (+y) + 5);
 		} else {
-			// centrar verticalmente el bloque de líneas
 			text.selectAll('tspan').attr('y', (+y) + 4 - (textLines - 1) * lineHeight * fontsize / 2);
 		}
 		textHeight = text.node().getBBox().height;
@@ -185,9 +447,9 @@ function wrap(text, width, height) {
 }
 
 function limpiarRamos() {
-	for (var i = APPROVED.length - 1; i >= 0; i--) {
-		APPROVED[i].approveRamo(true);
-	}
+	if (!confirm("¿Seguro que quieres desmarcar todos los ramos aprobados?")) return;
+	for (var i = APPROVED.length - 1; i >= 0; i--) APPROVED[i].approveRamo(true);
+	estado.aprobados.clear();
 	actualizar();
 }
 
@@ -196,3 +458,6 @@ function cerrarBienvenida() {
 	storageSet("bienvenidaVista", "1");
 }
 if (storageGet("bienvenidaVista")) d3.select("#bienvenida").remove();
+
+iniciarControles();
+dibujarMalla();

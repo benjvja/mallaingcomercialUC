@@ -21,6 +21,8 @@ function Ramo(nombre, sigla, creditos, sector, prer, id, colorBySector, coreq) {
 	this.prer = prer || [];
 	this.coreq = coreq || [];
 	this.id = id;
+	this.reqFn = null;   // función opcional que reemplaza la revisión de prerrequisitos
+	this.reqTexto = "";  // texto de requisitos para mostrar (cursos de minor)
 	var approved = false;
 	var self = this;
 	var ramo;
@@ -152,7 +154,8 @@ function Ramo(nombre, sigla, creditos, sector, prer, id, colorBySector, coreq) {
 			.attr("stroke", "#550000")
 			.attr("stroke-width", 9);
 
-		ramo.append("title").text(self.nombre + " (" + self.sigla + ")");
+		ramo.append("title").text(self.nombre + " (" + self.sigla + ")" +
+			(self.reqTexto ? " · Requisitos: " + self.reqTexto : ""));
 		ramo.on('click', function() { self.approveRamo(); });
 	};
 
@@ -171,7 +174,7 @@ function Ramo(nombre, sigla, creditos, sector, prer, id, colorBySector, coreq) {
 
 	this.verifyPrer = function() {
 		var aprobados = new Set(APPROVED.map(function(r) { return r.sigla; }));
-		var cumple = self.prer.every(function(p) {
+		var cumple = self.reqFn ? self.reqFn(aprobados) : self.prer.every(function(p) {
 			var opciones = Array.isArray(p) ? p : [p];
 			// Si ningún ramo de la lista existe en esta malla, no bloquea
 			if (!opciones.some(function(s) { return all_ramos[s]; })) return true;

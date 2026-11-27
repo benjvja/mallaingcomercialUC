@@ -3,42 +3,87 @@
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Malla Interactiva Ingeniería Comercial UC</title>
-	<meta name="description" content="Malla interactiva de Ingeniería Comercial UC (Admisión 2024): marca tus ramos aprobados y revisa qué ramos se liberan.">
+	<title>Malla Interactiva Ing. Comercial UC</title>
+	<meta name="description" content="Malla interactiva de Ingeniería Comercial UC (Admisión 2024): elige tu mención y tu minor, marca tus ramos aprobados y revisa qué ramos se liberan.">
 	<meta property="og:title" content="Malla Interactiva Ingeniería Comercial UC">
 	<style>
+		:root {
+			--azul: #2b5797;
+			--borde: #d9dee5;
+			--suave: #f4f6f9;
+			--texto: #2d2d2d;
+			--gris: #6b7280;
+			--ok: #1f7a3d;
+			--falta: #b42318;
+		}
+		* { box-sizing: border-box; }
 		body {
 			margin: 0;
 			padding: 0 0 2em;
-			font-family: "Open Sans", Arial, sans-serif;
+			font-family: "Segoe UI", Roboto, Arial, sans-serif;
 			text-align: center;
-			color: #333;
+			color: var(--texto);
 			background: #fff;
 		}
-		.navbar {
-			display: flex;
-			justify-content: center;
-			flex-wrap: wrap;
-			gap: 0.5em;
-			padding: 0.8em;
-			background: #f5f5f5;
-			border-bottom: 1px solid #ddd;
-		}
-		.navbar a {
-			font-weight: bold;
-			text-decoration: none;
-			color: #333;
-			padding: 0.4em 0.9em;
-			border-radius: 6px;
-		}
-		.navbar a.activo {
-			background: #2b5797;
-			color: #fff;
+		header {
+			padding: 1em 1em 0.2em;
 		}
 		h1 {
-			font-size: clamp(1.4em, 4vw, 2.2em);
-			margin: 0.6em 1em 0.3em;
+			font-size: clamp(1.3em, 3.5vw, 2em);
+			margin: 0;
 		}
+		#carrera {
+			display: block;
+			font-size: 0.6em;
+			font-weight: 600;
+			color: var(--azul);
+			margin-top: 0.2em;
+		}
+
+		/* ----- controles ----- */
+		.controles {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: center;
+			align-items: flex-end;
+			gap: 0.8em 1.5em;
+			max-width: 900px;
+			margin: 1em auto;
+			padding: 0.9em 1em;
+			background: var(--suave);
+			border: 1px solid var(--borde);
+			border-radius: 10px;
+		}
+		.control { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35em; text-align: left; }
+		.control-label { font-size: 0.8em; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--gris); }
+		.segmentado {
+			display: inline-flex;
+			border: 1px solid var(--azul);
+			border-radius: 8px;
+			overflow: hidden;
+		}
+		.segmentado button {
+			border-radius: 0;
+			background: #fff;
+			color: var(--azul);
+			padding: 0.5em 1em;
+		}
+		.segmentado button + button { border-left: 1px solid var(--azul); }
+		.segmentado button.activo { background: var(--azul); color: #fff; }
+		select {
+			font: inherit;
+			padding: 0.45em 0.6em;
+			border: 1px solid var(--borde);
+			border-radius: 8px;
+			background: #fff;
+			max-width: 100%;
+			min-width: 260px;
+		}
+		@media (max-width: 520px) {
+			.control, .segmentado, select { width: 100%; min-width: 0; }
+			.segmentado button { flex: 1; }
+		}
+
 		#bienvenida {
 			max-width: 700px;
 			margin: 0 auto 1em;
@@ -49,59 +94,122 @@
 			font-size: 0.95em;
 		}
 		#bienvenida button { margin-top: 0.5em; }
-		.hint-scroll { display: none; font-size: 0.85em; color: #777; margin: 0 0 0.4em; }
+		.hint-scroll { display: none; font-size: 0.85em; color: var(--gris); margin: 0 0 0.4em; }
 		@media (max-width: 900px) { .hint-scroll { display: block; } }
-		/* La malla mantiene su tamaño y se desliza horizontalmente en pantallas chicas */
+
+		/* ----- malla ----- */
 		.canvas {
 			overflow-x: auto;
 			-webkit-overflow-scrolling: touch;
 			text-align: left;
 		}
-		.canvas svg {
-			display: block;
-			margin: 0 auto;
-		}
+		.canvas svg { display: block; margin: 0 auto; }
 		.color-description {
 			display: flex;
 			justify-content: center;
 			flex-wrap: wrap;
 			gap: 0.4em 1.2em;
 			margin: 1em;
-			font-size: 0.9em;
+			font-size: 0.85em;
 		}
 		.leyenda-item { display: flex; align-items: center; gap: 0.4em; }
 		.leyenda-color {
 			display: inline-block;
-			width: 16px; height: 16px;
+			width: 14px; height: 14px;
 			border-radius: 50%;
 			border: 1px solid #999;
 		}
-		.info { font-size: 1.2em; margin: 0.5em 1em; }
+		.info { font-size: 1.1em; margin: 0.5em 1em; }
 		button {
 			font: inherit;
 			font-size: 0.9em;
 			padding: 0.4em 1em;
 			border: none;
 			border-radius: 6px;
-			background: #2b5797;
+			background: var(--azul);
 			color: #fff;
 			cursor: pointer;
 		}
-		.nota { font-size: 0.8em; color: #777; max-width: 800px; margin: 1em auto; padding: 0 1em; }
+		button.secundario { background: #fff; color: var(--azul); border: 1px solid var(--azul); }
+
+		/* ----- panel del minor ----- */
+		#panel-minor {
+			max-width: 900px;
+			margin: 1.5em auto 0;
+			padding: 1em;
+			text-align: left;
+			border: 1px solid var(--borde);
+			border-radius: 10px;
+		}
+		#panel-minor h2 { margin: 0 0 0.2em; font-size: 1.3em; }
+		#minor-descripcion { margin: 0.2em 0; color: var(--gris); }
+		#minor-regla { margin: 0.4em 0 0.8em; font-weight: 600; }
+		#minor-progreso { display: flex; flex-wrap: wrap; gap: 0.4em; margin-bottom: 0.8em; }
+		.chip { padding: 0.25em 0.7em; border-radius: 999px; font-size: 0.85em; font-weight: 600; }
+		.chip-ok { background: #e3f4e8; color: var(--ok); }
+		.chip-pend { background: #fdf0e1; color: #8a4b08; }
+		.filtros { display: flex; flex-wrap: wrap; gap: 0.6em 1.2em; align-items: center; margin-bottom: 0.6em; font-size: 0.9em; }
+		.filtros input[type=search] {
+			font: inherit;
+			padding: 0.4em 0.6em;
+			border: 1px solid var(--borde);
+			border-radius: 8px;
+			flex: 1;
+			min-width: 200px;
+		}
+		#minor-cursos { display: grid; gap: 0.5em; max-height: 560px; overflow-y: auto; padding-right: 0.2em; }
+		.curso {
+			display: flex;
+			gap: 0.7em;
+			align-items: flex-start;
+			padding: 0.6em 0.7em;
+			border: 1px solid var(--borde);
+			border-radius: 8px;
+			cursor: pointer;
+		}
+		.curso input { margin-top: 0.25em; width: 18px; height: 18px; flex: none; }
+		.curso.elegido { border-color: #F7A541; background: #fff7ec; }
+		.curso.bloqueado { opacity: 0.6; cursor: default; }
+		.curso-info { flex: 1; min-width: 0; }
+		.curso-titulo { overflow-wrap: anywhere; }
+		.curso-meta { display: flex; flex-wrap: wrap; gap: 0.3em; margin: 0.3em 0; }
+		.tag { font-size: 0.75em; padding: 0.1em 0.5em; border-radius: 4px; background: #eef0f3; }
+		.tag-minimo { background: #fff2a8; }
+		.tag-ok { background: #e3f4e8; color: var(--ok); }
+		.tag-falta { background: #fde8e6; color: var(--falta); }
+		.curso-req { font-size: 0.82em; color: var(--gris); overflow-wrap: anywhere; }
+		.req-ok { color: var(--ok); font-weight: 700; }
+		.req-falta { color: var(--falta); font-weight: 700; }
+		.req-otro { color: #9aa1ab; }
+		.curso-nota { font-size: 0.8em; color: #8a4b08; margin-top: 0.2em; }
+		.vacio { color: var(--gris); }
+		.nota { font-size: 0.8em; color: var(--gris); max-width: 800px; margin: 1.5em auto; padding: 0 1em; }
 	</style>
 </head>
 <body>
-	<nav class="navbar">
-		<a href="?m=ICOMA">Comercial Administración</a>
-		<a href="?m=ICOME">Comercial Economía</a>
-	</nav>
+	<header>
+		<h1>Malla Interactiva Ingeniería Comercial UC <span id="carrera"></span></h1>
+	</header>
 
-	<h1>Malla Interactiva <span id="carrera"></span></h1>
+	<div class="controles">
+		<div class="control">
+			<span class="control-label">Mención (semestres IX y X)</span>
+			<div class="segmentado" role="group" aria-label="Mención">
+				<button type="button" class="mencion-btn" data-m="ICOMA">Administración</button>
+				<button type="button" class="mencion-btn" data-m="ICOME">Economía</button>
+			</div>
+		</div>
+		<div class="control">
+			<label class="control-label" for="minor-select">Minor u optativos (semestres VI a VIII)</label>
+			<select id="minor-select"></select>
+		</div>
+	</div>
 
 	<div id="bienvenida">
 		Haz click en un ramo para marcarlo como aprobado. A medida que apruebas ramos,
 		se van liberando los que tienen prerrequisitos (los bloqueados se ven más claros).
 		Los círculos abajo de cada ramo son sus requisitos; los grises con borde punteado son correquisitos.
+		Si eliges un minor, los cursos que marques ocupan los espacios de optativo en la malla.
 		Tu avance se guarda en este navegador.
 		<br><button type="button" onclick="cerrarBienvenida()">Entendido</button>
 	</div>
@@ -112,17 +220,36 @@
 
 	<div class="info">
 		Créditos aprobados: <span id="creditos"></span><br>
-		<button type="button" onclick="limpiarRamos()">Limpiar ramos aprobados</button>
+		<button type="button" class="secundario" onclick="limpiarRamos()">Limpiar ramos aprobados</button>
 	</div>
 
+	<section id="panel-minor" style="display:none">
+		<h2 id="minor-titulo"></h2>
+		<p id="minor-descripcion"></p>
+		<p id="minor-regla"></p>
+		<div id="minor-progreso"></div>
+		<div class="filtros">
+			<input type="search" id="buscar-curso" placeholder="Buscar curso por nombre o sigla">
+			<label><input type="checkbox" id="solo-disponibles"> Solo los que puedo tomar</label>
+		</div>
+		<div id="minor-cursos"></div>
+		<p class="nota" style="margin:0.8em 0 0;padding:0;text-align:left">
+			Los requisitos en <span class="req-ok">verde</span> ya están aprobados, en <span class="req-falta">rojo</span> te faltan
+			y en <span class="req-otro">gris</span> son siglas de otros planes (normalmente hay una alternativa con "o").
+			Revisa siempre los requisitos oficiales en catalogo.uc.cl.
+		</p>
+	</section>
+
 	<p class="nota">
-		Basado en el diagrama curricular oficial de Ingeniería Comercial UC, Admisión 2024 (versión septiembre 2026).
+		Basado en el diagrama curricular oficial de Ingeniería Comercial UC, Admisión 2024 (versión septiembre 2026),
+		y en los listados de minors y optativos de la Facultad (actualización 05-11-2026).
 		En el semestre VI se puede tomar Estrategia Competitiva ó Competencia y Mercado; se muestra la que exige cada mención.
 		Proyecto no oficial: revisa siempre tu avance curricular en el portal UC.
 	</p>
 
 	<script src="d3.js"></script>
 	<script src="data.js"></script>
+	<script src="minors.js"></script>
 	<script src="ramos.js"></script>
 	<script src="canvas.js"></script>
 </body>

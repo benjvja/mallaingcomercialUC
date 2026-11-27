@@ -138,7 +138,8 @@ const SECTORES = {
   FG:    ["#CDE6EE", "Formación General", "#333333"],
   OPM:   ["#FFE600", "Optativo de Profundización ó Minor", "#333333"],
   OPT:   ["#D3D3D3", "Optativo de Profundización de la Mención", "#333333"],
-  REQ:   ["#FFFFFF", "Otros requisitos", "#333333"]
+  REQ:   ["#FFFFFF", "Otros requisitos", "#333333"],
+  MINOR: ["#F7A541", "Curso de Minor / Optativo elegido", "#333333"]
 };
 
 const colorSets = { ICOMA: SECTORES, ICOME: SECTORES };
