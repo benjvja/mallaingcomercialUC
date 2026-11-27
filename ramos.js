@@ -1,194 +1,186 @@
 var APPROVED = [];
 
-function Ramo(nombre, sigla, creditos, sector, prer=[], id, colorBySector) {
+// Se llama cada vez que cambia el estado de un ramo (lo define canvas.js)
+var onRamosChange = function() {};
+
+// Devuelve el ramo (dentro de all_ramos) que representa un prerrequisito.
+// Un prerrequisito puede ser una sigla o una lista de alternativas ("cualquiera de").
+function resolverPrer(p) {
+	var opciones = Array.isArray(p) ? p : [p];
+	for (var i = 0; i < opciones.length; i++) {
+		if (all_ramos[opciones[i]]) return all_ramos[opciones[i]];
+	}
+	return null;
+}
+
+function Ramo(nombre, sigla, creditos, sector, prer, id, colorBySector, coreq) {
 	this.nombre = nombre;
 	this.sigla = sigla;
 	this.creditos = creditos;
 	this.sector = sector;
-	this.prer = new Set(prer);
+	this.prer = prer || [];
+	this.coreq = coreq || [];
 	this.id = id;
-	let approved = false;
-	let self = this;
-	let ramo;
+	var approved = false;
+	var self = this;
+	var ramo;
+
+	function colorDe(sector) {
+		return (colorBySector[sector] || ["#999999"])[0];
+	}
 
 	this.draw = function(canvas, posX, posY, scaleX, scaleY) {
 		ramo = canvas.append('g')
-			.attr('id', self.sigla);
-		var sizeX = 100 * scaleX,
-			sizeY = 100 * scaleY
-		var graybar = sizeY/5;
+			.attr('id', self.sigla)
+			.style('cursor', 'pointer');
+		var sizeX = 100 * scaleX * 1.2,
+			sizeY = 100 * scaleY,
+			graybar = sizeY / 5,
+			textColor = (colorBySector[sector] && colorBySector[sector][2]) || "white";
 
 		ramo.append("rect")
 			.attr("x", posX)
 			.attr("y", posY)
-			.attr("width", sizeX*1.2)
+			.attr("width", sizeX)
 			.attr("height", sizeY)
-			.attr("fill", colorBySector[sector][0]);
+			.attr("fill", colorDe(sector))
+			.attr("stroke", "#BBBBBB");
 
-		// above bar
+		// barras superior e inferior
 		ramo.append("rect")
-			.attr("x", posX)
-			.attr("y", posY)
-			.attr("width", sizeX*1.2)
-			.attr("height", graybar)
+			.attr("x", posX).attr("y", posY)
+			.attr("width", sizeX).attr("height", graybar)
+			.attr("fill", '#6D6E71');
+		ramo.append("rect")
+			.attr("x", posX).attr("y", posY + sizeY - graybar)
+			.attr("width", sizeX).attr("height", graybar)
 			.attr("fill", '#6D6E71');
 
-		// below bar
+		// créditos
 		ramo.append("rect")
-			.attr("x", posX)
-			.attr("y", posY + sizeY - graybar)
-			.attr("width", sizeX*1.2)
-			.attr("height", graybar)
-			.attr("fill", '#6D6E71');
-
-		// credits rect
-		ramo.append("rect")
-			.attr("x", posX + sizeX *1.2 - 23 * scaleX)
-			.attr("y", posY + sizeY - graybar + 1)
-			.attr("width", 19 * scaleX)
-			.attr("height", 18 * scaleY)
+			.attr("x", posX + sizeX - 22 * scaleX)
+			.attr("y", posY + sizeY - graybar + 2)
+			.attr("width", 20 * scaleX)
+			.attr("height", graybar - 4)
 			.attr("fill", 'white');
 		ramo.append("text")
-			.attr("x", posX + sizeX*1.2 - 17 * scaleX)
-			.attr("y", posY + sizeY - 6 * scaleY)
+			.attr("x", posX + sizeX - 12 * scaleX)
+			.attr("y", posY + sizeY - graybar / 2 + 4)
+			.attr("text-anchor", "middle")
 			.text(self.creditos)
 			.attr("font-family", "sans-serif")
-			.attr("font-weight", "regular")
 			.attr("fill", "black")
-			.attr("font-size", 12 * scaleY);
-			
-		
+			.attr("font-size", 11);
+
+		// nombre
 		ramo.append("text")
-			.attr("x", posX + sizeX*1.2/2)
-			.attr("y", posY + sizeY/2)
+			.attr("x", posX + sizeX / 2)
+			.attr("y", posY + sizeY / 2)
 			.text(self.nombre)
 			.attr("class", "ramo-label")
 			.attr("font-family", 'sans-serif')
-			.attr("fill", function() {
-				if (self.sector != 'IS')
-					return "white";
-				return '#6D6E71';
-			})
+			.attr("fill", textColor)
 			.attr("font-size", 13)
 			.attr("text-anchor", "middle")
-			.attr("dy", 0)
+			.attr("dy", 0);
 
-		// Sigla
+		// sigla
 		ramo.append("text")
-			.attr("x", posX + 2)
-			.attr("y", posY + sizeY/7)
-			.text(self.sigla)
+			.attr("x", posX + 3)
+			.attr("y", posY + graybar / 2 + 4)
+			.text(/^(FG|OPM|OPT)/.test(self.sigla) ? "" : self.sigla)
 			.attr("font-family", "sans-serif")
 			.attr("font-weight", "bold")
 			.attr("fill", "white")
-			.attr("font-size", function() {
-				if (scaleX < 0.59)
-					return 9;
-				return 12;
-			});
+			.attr("font-size", scaleX < 0.75 ? 9 : 11);
 
-		ramo.append("rect")
-			.attr("x", posX)
-			.attr("y", posY)
-			.attr("width", sizeX*1.2)
-			.attr("height", sizeY)
-			.attr("fill", 'white')
-			.attr("opacity", "0.001")
-			.attr("class", "non-approved");
-
-		var cross = ramo.append('g').attr("class", "cross").attr("opacity", 0);
-		cross.append("path")
-			.attr("d", "M" + posX + "," + posY + "L" + (posX+sizeX*1.1) + "," + (posY+sizeY))
-			.attr("stroke", "#550000")
-			.attr("stroke-width", 9);
-
-		// id
+		// número del ramo
 		ramo.append("circle")
-			.attr("cx", posX + sizeX*1.2-10)
-			.attr("cy", posY + graybar/2 )
+			.attr("cx", posX + sizeX - 10)
+			.attr("cy", posY + graybar / 2)
 			.attr("fill", "white")
 			.attr("r", 8);
 		ramo.append("text")
-			.attr("x", function() {
-				if (self.id > 9)
-					return posX + sizeX*1.2 - 10
-				return posX + sizeX*1.2 - 10.5
-			})
-			.attr("y", posY + graybar/2 + 3)
+			.attr("x", posX + sizeX - 10)
+			.attr("y", posY + graybar / 2 + 3.5)
 			.attr("text-anchor", "middle")
 			.attr('font-family', 'sans-serif')
 			.attr("fill", "black")
 			.attr('font-size', 10)
 			.text(self.id);
 
-		// prerr circles!
-		let c_x = 0;
-		self.prer.forEach(function(p) {
-			let r = 9,
-			fontsize = 12,
-			variantX = 5
-			variantY = 5;
-			if (scaleX < 0.75) {
-				r--;
-				fontsize--;
-				variantX = 1;
-				variantY--;
-			}
+		// círculos de prerrequisitos (relleno) y correquisitos (borde punteado)
+		var c_x = 0,
+			r = scaleX < 0.75 ? 8 : 9,
+			fontsize = scaleX < 0.75 ? 10 : 11,
+			cy = posY + sizeY - graybar / 2;
+		function circulo(p, esCoreq) {
+			var req = resolverPrer(p);
+			if (!req) return;
+			var cx = posX + 3 + r + c_x;
 			ramo.append("circle")
-				.attr('cx', posX + r + c_x + variantX)
-				.attr('cy', posY + sizeY - graybar/2)
-				.attr('r', r)
-				.attr('fill', colorBySector[all_ramos[p].sector][0])
-				.attr('stroke', 'white');
+				.attr('cx', cx).attr('cy', cy).attr('r', r)
+				.attr('fill', esCoreq ? '#6D6E71' : colorDe(req.sector))
+				.attr('stroke', 'white')
+				.attr('stroke-dasharray', esCoreq ? '2,2' : null)
+				.append("title").text((esCoreq ? "Correquisito: " : "Requisito: ") + req.nombre);
 			ramo.append('text')
-				.attr('x', posX + r + c_x + variantX)
-				.attr('y', posY + sizeY - graybar/2 + variantY)
-				.text(all_ramos[p].id)
+				.attr('x', cx).attr('y', cy + 4)
+				.text(req.id)
 				.attr("text-anchor", "middle")
 				.attr("font-family", "sans-serif")
 				.attr("font-size", fontsize)
-				.attr('fill', 'white');
-			c_x += r*2;
-		});
+				.attr("pointer-events", "none")
+				.attr('fill', esCoreq ? 'white' : '#222');
+			c_x += r * 2 + 1;
+		}
+		self.prer.forEach(function(p) { circulo(p, false); });
+		self.coreq.forEach(function(p) { circulo(p, true); });
 
-		ramo.on('click', self.approveRamo);
+		// capa que oscurece el ramo cuando faltan prerrequisitos
+		ramo.append("rect")
+			.attr("x", posX).attr("y", posY)
+			.attr("width", sizeX).attr("height", sizeY)
+			.attr("fill", 'white')
+			.attr("opacity", 0.001)
+			.attr("class", "non-approved");
 
-		return;
-	}
+		var cross = ramo.append('g').attr("class", "cross").attr("opacity", 0)
+			.attr("pointer-events", "none");
+		cross.append("path")
+			.attr("d", "M" + posX + "," + posY + "L" + (posX + sizeX) + "," + (posY + sizeY))
+			.attr("stroke", "#550000")
+			.attr("stroke-width", 9);
 
-	this.approveRamo = function() {
-			if (!approved) {
-				d3.select("#" + self.sigla).select(".cross").transition().delay(20).attr("opacity", "1");
-				APPROVED.push(self);
-			} else {
-				d3.select("#" + self.sigla).select(".cross").transition().delay(20).attr("opacity", "0.01");
-				let _i = APPROVED.indexOf(self)
-				if (_i > -1) {
-					APPROVED.splice(_i, 1);
-				}
-			}
-			approved = !approved;
-	}
+		ramo.append("title").text(self.nombre + " (" + self.sigla + ")");
+		ramo.on('click', function() { self.approveRamo(); });
+	};
+
+	this.approveRamo = function(silencioso) {
+		if (!approved) {
+			ramo.select(".cross").transition().duration(80).attr("opacity", 1);
+			APPROVED.push(self);
+		} else {
+			ramo.select(".cross").transition().duration(80).attr("opacity", 0);
+			var _i = APPROVED.indexOf(self);
+			if (_i > -1) APPROVED.splice(_i, 1);
+		}
+		approved = !approved;
+		if (!silencioso) onRamosChange();
+	};
 
 	this.verifyPrer = function() {
-		let _a = [];
-		APPROVED.forEach(function(ramo) {
-			_a.push(ramo.sigla);
+		var aprobados = new Set(APPROVED.map(function(r) { return r.sigla; }));
+		var cumple = self.prer.every(function(p) {
+			var opciones = Array.isArray(p) ? p : [p];
+			// Si ningún ramo de la lista existe en esta malla, no bloquea
+			if (!opciones.some(function(s) { return all_ramos[s]; })) return true;
+			return opciones.some(function(s) { return aprobados.has(s); });
 		});
-		_a = new Set(_a);
-		for(let r of self.prer) {
-			if (!_a.has(r)) {
-				ramo.select(".non-approved").transition().duration(70).attr("opacity", "0.71");
-				return;
-			}
-		}
-		ramo.select(".non-approved").transition().duration(70).attr("opacity", "0.0");
-	}
+		ramo.select(".non-approved").attr("opacity", cumple ? 0.001 : 0.71);
+	};
 
-	// Lo necesito
 	this.isApproved = function() {
 		return approved;
-	}
-
-
+	};
 }
