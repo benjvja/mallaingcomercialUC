@@ -33,8 +33,26 @@ var estado = {
 	// cursos elegidos por cada minor: { INN: ["EAA209D", ...], ... }
 	cursosMinor: leerJSON("malla_cursos_minor", {}),
 	// siglas aprobadas (compartidas entre menciones)
-	aprobados: new Set((storageGet("malla_aprobados") || "").split(",").filter(Boolean))
+	aprobados: new Set((storageGet("malla_aprobados") || "").split(",").filter(Boolean)),
+	// siglas que se están cursando este semestre
+	cursando: new Set((storageGet("malla_cursando") || "").split(",").filter(Boolean))
 };
+
+// Qué hace un click sobre un ramo: "aprobar" o "cursando"
+var modoClick = "aprobar";
+var resaltarDisponibles = storageGet("malla_resaltar") === "1";
+// Sectores que no se cuentan como "ramos" ni como "disponibles" en el resumen
+var SIN_CONTAR_RAMOS = ["REQ"];
+var SIN_CONTAR_DISPONIBLES = ["REQ", "FG", "OPM", "OPT"];
+
+function clickRamo(r) {
+	if (modoClick === "cursando") {
+		if (r.isApproved()) r.approveRamo(true);
+		r.setCursando(!r.isCursando());
+	} else {
+		r.approveRamo();
+	}
+}
 
 // Migrar el progreso de la versión anterior (una lista por mención)
 if (storageGet("malla_aprobados") === null) {
@@ -54,6 +72,7 @@ function guardarEstado() {
 	storageSet("malla_minor", estado.minor);
 	storageSet("malla_cursos_minor", JSON.stringify(estado.cursosMinor));
 	storageSet("malla_aprobados", Array.from(estado.aprobados).join(","));
+	storageSet("malla_cursando", Array.from(estado.cursando).join(","));
 }
 
 function cursosElegidos() {
@@ -213,6 +232,9 @@ function dibujarMalla() {
 	estado.aprobados.forEach(function(sigla) {
 		if (all_ramos[sigla] && !all_ramos[sigla].isApproved()) all_ramos[sigla].approveRamo(true);
 	});
+	estado.cursando.forEach(function(sigla) {
+		if (all_ramos[sigla] && !all_ramos[sigla].isApproved()) all_ramos[sigla].setCursando(true, true);
+	});
 
 	onRamosChange = actualizar;
 	actualizar();
@@ -223,17 +245,77 @@ function actualizar() {
 	Object.keys(all_ramos).forEach(function(k) {
 		var r = all_ramos[k];
 		if (r.isApproved()) estado.aprobados.add(k); else estado.aprobados.delete(k);
+		if (r.isCursando()) estado.cursando.add(k); else estado.cursando.delete(k);
 		r.verifyPrer();
 	});
-
-	var current_credits = 0;
-	APPROVED.forEach(function(r) { current_credits += r.creditos; });
-	var pctCreditos = total_creditos ? Math.floor(current_credits * 100 / total_creditos) : 0;
-	d3.select("#creditos").text(current_credits + " de " + total_creditos +
-		" (" + pctCreditos + "%) · Ramos: " + APPROVED.length + " de " + total_ramos);
-
+	actualizarResumen();
 	guardarEstado();
 	dibujarPanelMinor();
+}
+
+// Tarjetas de avance de arriba
+function actualizarResumen() {
+	var ramos = Object.keys(all_ramos).map(function(k) { return all_ramos[k]; });
+	var creditos = 0, aprob = 0, totalContables = 0, cursando = 0, crCursando = 0, disponibles = 0;
+	ramos.forEach(function(r) {
+		var contable = SIN_CONTAR_RAMOS.indexOf(r.sector) === -1;
+		if (contable) totalContables++;
+		if (r.isApproved()) {
+			creditos += r.creditos;
+			if (contable) aprob++;
+		}
+		if (r.isCursando()) { cursando++; crCursando += r.creditos; }
+		if (r.isDisponible() && SIN_CONTAR_DISPONIBLES.indexOf(r.sector) === -1) disponibles++;
+	});
+	var pct = total_creditos ? Math.floor(creditos * 100 / total_creditos) : 0;
+	d3.select("#stat-creditos").text(creditos);
+	d3.select("#stat-creditos-total").text(total_creditos);
+	d3.select("#stat-barra").style("width", pct + "%");
+	d3.select("#stat-pct").text(pct + "% aprobado");
+	d3.select("#stat-ramos").text(aprob);
+	d3.select("#stat-ramos-total").text(totalContables);
+	d3.select("#stat-cursando").text(cursando);
+	d3.select("#stat-cursando-cr").text(crCursando + " créditos este semestre");
+	d3.select("#stat-disponibles").text(disponibles);
+}
+
+function elegirModo(m) {
+	modoClick = m;
+	d3.selectAll(".modo-btn")
+		.classed("activo", function() { return this.dataset.modo === m; })
+		.attr("aria-pressed", function() { return this.dataset.modo === m; });
+	d3.select("body").classed("modo-cursando", m === "cursando");
+}
+
+function alternarResaltar() {
+	resaltarDisponibles = !resaltarDisponibles;
+	storageSet("malla_resaltar", resaltarDisponibles ? "1" : "0");
+	d3.select("#btn-resaltar").classed("activo", resaltarDisponibles)
+		.attr("aria-pressed", resaltarDisponibles);
+	actualizar();
+}
+
+// Marca como aprobados todos los ramos hasta el semestre elegido
+function avanceRapido(hasta) {
+	var n = parseInt(hasta, 10);
+	document.getElementById("avance-rapido").value = "";
+	if (!n) return;
+	if (!confirm("¿Marcar como aprobados todos los ramos de los semestres I a " + _s[n - 1] + "?")) return;
+	Object.keys(malla).forEach(function(sem) {
+		if (parseInt(sem.slice(1), 10) > n) return;
+		Object.keys(malla[sem]).forEach(function(k) {
+			if (!malla[sem][k].isApproved()) malla[sem][k].approveRamo(true);
+		});
+	});
+	actualizar();
+}
+
+function limpiarCursando() {
+	Object.keys(all_ramos).forEach(function(k) {
+		if (all_ramos[k].isCursando()) all_ramos[k].setCursando(false, true);
+	});
+	estado.cursando.clear();
+	actualizar();
 }
 
 /* ---------- controles: mención y minor ---------- */
@@ -271,6 +353,16 @@ function iniciarControles() {
 	d3.selectAll(".mencion-btn").on("click", function() { elegirMencion(this.dataset.m); });
 	d3.select("#buscar-curso").on("input", dibujarPanelMinor);
 	d3.select("#solo-disponibles").on("change", dibujarPanelMinor);
+	d3.selectAll(".modo-btn").on("click", function() { elegirModo(this.dataset.modo); });
+	d3.select("#btn-resaltar").on("click", alternarResaltar)
+		.classed("activo", resaltarDisponibles).attr("aria-pressed", resaltarDisponibles);
+	var avance = d3.select("#avance-rapido");
+	avance.append("option").attr("value", "").text("Avance rápido…");
+	for (var i = 1; i <= 10; i++) {
+		avance.append("option").attr("value", i).text("Aprobado hasta semestre " + _s[i - 1]);
+	}
+	avance.on("change", function() { avanceRapido(this.value); });
+	elegirModo("aprobar");
 	actualizarControles();
 }
 
@@ -449,7 +541,11 @@ function wrap(text, width, height) {
 function limpiarRamos() {
 	if (!confirm("¿Seguro que quieres desmarcar todos los ramos aprobados?")) return;
 	for (var i = APPROVED.length - 1; i >= 0; i--) APPROVED[i].approveRamo(true);
+	Object.keys(all_ramos).forEach(function(k) {
+		if (all_ramos[k].isCursando()) all_ramos[k].setCursando(false, true);
+	});
 	estado.aprobados.clear();
+	estado.cursando.clear();
 	actualizar();
 }
 

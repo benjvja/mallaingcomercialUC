@@ -24,6 +24,8 @@ function Ramo(nombre, sigla, creditos, sector, prer, id, colorBySector, coreq) {
 	this.reqFn = null;   // función opcional que reemplaza la revisión de prerrequisitos
 	this.reqTexto = "";  // texto de requisitos para mostrar (cursos de minor)
 	var approved = false;
+	var cursando = false;
+	var disponible = false;
 	var self = this;
 	var ramo;
 
@@ -154,12 +156,64 @@ function Ramo(nombre, sigla, creditos, sector, prer, id, colorBySector, coreq) {
 			.attr("stroke", "#550000")
 			.attr("stroke-width", 9);
 
+		// borde verde: disponible para tomar (solo con "Resaltar disponibles")
+		ramo.append("rect")
+			.attr("class", "disp-mark")
+			.attr("x", posX + 2).attr("y", posY + 2)
+			.attr("width", sizeX - 4).attr("height", sizeY - 4)
+			.attr("fill", "none")
+			.attr("stroke", "#18a957")
+			.attr("stroke-width", 4)
+			.attr("opacity", 0)
+			.attr("pointer-events", "none");
+
+		// marca de "cursando este semestre"
+		var marca = ramo.append("g").attr("class", "cursando-mark").attr("opacity", 0)
+			.attr("pointer-events", "none");
+		marca.append("rect")
+			.attr("x", posX + 2).attr("y", posY + 2)
+			.attr("width", sizeX - 4).attr("height", sizeY - 4)
+			.attr("fill", "none")
+			.attr("stroke", "#1d4ed8")
+			.attr("stroke-width", 4)
+			.attr("stroke-dasharray", "8,4");
+		marca.append("rect")
+			.attr("x", posX + sizeX / 2 - 32).attr("y", posY + graybar - 2)
+			.attr("width", 64).attr("height", 14).attr("rx", 7)
+			.attr("fill", "#1d4ed8");
+		marca.append("text")
+			.attr("x", posX + sizeX / 2).attr("y", posY + graybar + 8)
+			.attr("text-anchor", "middle")
+			.attr("font-family", "sans-serif")
+			.attr("font-size", 9)
+			.attr("font-weight", "bold")
+			.attr("fill", "white")
+			.text("CURSANDO");
+
 		ramo.append("title").text(self.nombre + " (" + self.sigla + ")" +
 			(self.reqTexto ? " · Requisitos: " + self.reqTexto : ""));
-		ramo.on('click', function() { self.approveRamo(); });
+		ramo.on('click', function() {
+			if (typeof clickRamo === "function") clickRamo(self);
+			else self.approveRamo();
+		});
+	};
+
+	this.setCursando = function(valor, silencioso) {
+		cursando = !!valor;
+		ramo.select(".cursando-mark").transition().duration(80).attr("opacity", cursando ? 1 : 0);
+		if (!silencioso) onRamosChange();
+	};
+
+	this.isCursando = function() {
+		return cursando;
+	};
+
+	this.isDisponible = function() {
+		return disponible;
 	};
 
 	this.approveRamo = function(silencioso) {
+		if (!approved && cursando) this.setCursando(false, true);
 		if (!approved) {
 			ramo.select(".cross").transition().duration(80).attr("opacity", 1);
 			APPROVED.push(self);
@@ -181,6 +235,9 @@ function Ramo(nombre, sigla, creditos, sector, prer, id, colorBySector, coreq) {
 			return opciones.some(function(s) { return aprobados.has(s); });
 		});
 		ramo.select(".non-approved").attr("opacity", cumple ? 0.001 : 0.71);
+		disponible = cumple && !approved && !cursando;
+		var resaltar = typeof resaltarDisponibles !== "undefined" && resaltarDisponibles;
+		ramo.select(".disp-mark").attr("opacity", resaltar && disponible ? 1 : 0);
 	};
 
 	this.isApproved = function() {

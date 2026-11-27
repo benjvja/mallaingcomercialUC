@@ -84,6 +84,58 @@
 			.segmentado button { flex: 1; }
 		}
 
+		/* ----- resumen de avance ----- */
+		.resumen {
+			display: grid;
+			grid-template-columns: 2fr 1fr 1fr 1fr;
+			gap: 0.8em;
+			max-width: 1100px;
+			margin: 1em auto 0;
+			padding: 0 1em;
+			text-align: left;
+		}
+		.stat {
+			padding: 0.9em 1em;
+			border: 1px solid var(--borde);
+			border-radius: 10px;
+			background: #fff;
+		}
+		.stat-label { font-size: 0.75em; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gris); }
+		.stat-valor { font-size: 2.2em; font-weight: 800; line-height: 1.15; margin: 0.15em 0; font-variant-numeric: tabular-nums; }
+		.stat-valor small { font-size: 0.5em; font-weight: 600; color: var(--gris); }
+		.stat-sub { font-size: 0.8em; color: var(--gris); }
+		.barra { height: 8px; border-radius: 4px; background: #e6e9ee; overflow: hidden; margin: 0.4em 0; }
+		#stat-barra { height: 100%; width: 0; background: var(--azul); transition: width 0.3s; }
+		.stat-cursando .stat-valor { color: #1d4ed8; }
+		.stat-disponibles .stat-valor { color: #18a957; }
+		@media (max-width: 800px) {
+			.resumen { grid-template-columns: 1fr 1fr 1fr; gap: 0.5em; }
+			.stat-ancha { grid-column: 1 / -1; }
+		}
+		@media (max-width: 560px) {
+			.stat { padding: 0.6em 0.7em; }
+			.stat-label { font-size: 0.65em; }
+			.stat-valor { font-size: 1.6em; }
+			.stat-sub:not(#stat-pct) { display: none; }
+		}
+
+		/* ----- herramientas ----- */
+		.herramientas {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: space-between;
+			align-items: flex-end;
+			gap: 0.8em;
+			max-width: 1100px;
+			margin: 0 auto 1em;
+			padding: 0 1em;
+		}
+		.botones { display: flex; flex-wrap: wrap; gap: 0.5em; }
+		.botones select { min-width: 0; }
+		button.secundario.activo { background: #18a957; border-color: #18a957; color: #fff; }
+		.segmentado button.modo-cursando-btn.activo { background: #1d4ed8; }
+		body.modo-cursando .canvas { outline: 3px dashed #1d4ed8; outline-offset: -3px; border-radius: 6px; }
+
 		#bienvenida {
 			max-width: 700px;
 			margin: 0 auto 1em;
@@ -191,6 +243,30 @@
 		<h1>Malla Interactiva Ingeniería Comercial UC <span id="carrera"></span></h1>
 	</header>
 
+	<section class="resumen" aria-label="Tu avance">
+		<div class="stat stat-ancha">
+			<div class="stat-label">Créditos aprobados</div>
+			<div class="stat-valor"><span id="stat-creditos">0</span><small> / <span id="stat-creditos-total">500</span> cr.</small></div>
+			<div class="barra"><div id="stat-barra"></div></div>
+			<div class="stat-sub" id="stat-pct">0% aprobado</div>
+		</div>
+		<div class="stat">
+			<div class="stat-label">Ramos aprobados</div>
+			<div class="stat-valor"><span id="stat-ramos">0</span><small> / <span id="stat-ramos-total">0</span></small></div>
+			<div class="stat-sub">Sin contar exámenes ni tests de inglés</div>
+		</div>
+		<div class="stat stat-cursando">
+			<div class="stat-label">Cursando</div>
+			<div class="stat-valor" id="stat-cursando">0</div>
+			<div class="stat-sub" id="stat-cursando-cr">0 créditos este semestre</div>
+		</div>
+		<div class="stat stat-disponibles">
+			<div class="stat-label">Disponibles</div>
+			<div class="stat-valor" id="stat-disponibles">0</div>
+			<div class="stat-sub">Cumples sus requisitos. No cuenta Formación General ni optativos</div>
+		</div>
+	</section>
+
 	<div class="controles">
 		<div class="control">
 			<span class="control-label">Mención (semestres IX y X)</span>
@@ -205,10 +281,27 @@
 		</div>
 	</div>
 
+	<div class="herramientas">
+		<div class="control">
+			<span class="control-label">Al hacer click en un ramo…</span>
+			<div class="segmentado" role="group" aria-label="Modo de click">
+				<button type="button" class="modo-btn" data-modo="aprobar">✕ Marcar aprobado</button>
+				<button type="button" class="modo-btn modo-cursando-btn" data-modo="cursando">▶ Marcar cursando</button>
+			</div>
+		</div>
+		<div class="botones">
+			<select id="avance-rapido" aria-label="Avance rápido"></select>
+			<button type="button" id="btn-resaltar" class="secundario">Resaltar disponibles</button>
+			<button type="button" class="secundario" onclick="limpiarCursando()">Quitar cursando</button>
+			<button type="button" class="secundario" onclick="limpiarRamos()">Reiniciar avance</button>
+		</div>
+	</div>
+
 	<div id="bienvenida">
 		Haz click en un ramo para marcarlo como aprobado. A medida que apruebas ramos,
 		se van liberando los que tienen prerrequisitos (los bloqueados se ven más claros).
 		Los círculos abajo de cada ramo son sus requisitos; los grises con borde punteado son correquisitos.
+		Cambia a "Marcar cursando" para señalar los ramos que estás tomando este semestre.
 		Si eliges un minor, los cursos que marques ocupan los espacios de optativo en la malla.
 		Tu avance se guarda en este navegador.
 		<br><button type="button" onclick="cerrarBienvenida()">Entendido</button>
@@ -218,10 +311,6 @@
 	<div class="canvas"></div>
 	<div class="color-description"></div>
 
-	<div class="info">
-		Créditos aprobados: <span id="creditos"></span><br>
-		<button type="button" class="secundario" onclick="limpiarRamos()">Limpiar ramos aprobados</button>
-	</div>
 
 	<section id="panel-minor" style="display:none">
 		<h2 id="minor-titulo"></h2>
