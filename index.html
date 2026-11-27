@@ -2,344 +2,509 @@
 <html lang="es">
 <head>
 	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 	<title>Malla Interactiva Ing. Comercial UC</title>
-	<meta name="description" content="Malla interactiva de Ingeniería Comercial UC (Admisión 2024): elige tu mención y tu minor, marca tus ramos aprobados y revisa qué ramos se liberan.">
+	<meta name="description" content="Malla interactiva de Ingeniería Comercial UC (Admisión 2024): elige tu mención y tu minor, marca tus ramos aprobados y los que estás cursando.">
 	<meta property="og:title" content="Malla Interactiva Ingeniería Comercial UC">
+	<meta name="theme-color" content="#eef1f7">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 	<style>
 		:root {
-			--azul: #2b5797;
-			--borde: #d9dee5;
-			--suave: #f4f6f9;
-			--texto: #2d2d2d;
-			--gris: #6b7280;
-			--ok: #1f7a3d;
-			--falta: #b42318;
+			--tinta: #1d1d1f;
+			--tinta-2: #6e6e73;
+			--tinta-3: #8e8e93;
+			--azul: #0a7aff;
+			--verde: #28a745;
+			--rojo: #e5483b;
+			--fondo: #eef1f7;
+
+			/* vidrio */
+			--vidrio: rgba(255, 255, 255, 0.55);
+			--vidrio-fuerte: rgba(255, 255, 255, 0.72);
+			--vidrio-borde: rgba(255, 255, 255, 0.75);
+			--vidrio-blur: blur(22px) saturate(180%);
+			--sombra: 0 1px 1px rgba(16, 24, 40, 0.04), 0 8px 28px rgba(16, 24, 40, 0.08);
+			--brillo: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -1px 0 rgba(255, 255, 255, 0.25);
+			--radio: 22px;
 		}
 		* { box-sizing: border-box; }
+		html { -webkit-text-size-adjust: 100%; }
 		body {
 			margin: 0;
-			padding: 0 0 2em;
-			font-family: "Segoe UI", Roboto, Arial, sans-serif;
-			text-align: center;
-			color: var(--texto);
-			background: #fff;
+			padding: 0 0 3em;
+			font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+			font-feature-settings: "cv11", "ss01";
+			color: var(--tinta);
+			background: var(--fondo);
+			-webkit-font-smoothing: antialiased;
+			min-height: 100vh;
 		}
+
+		/* fondo con manchas de color difuminadas, para que el vidrio tenga algo que refractar */
+		.fondo {
+			position: fixed;
+			inset: 0;
+			z-index: -1;
+			overflow: hidden;
+			pointer-events: none;
+			background:
+				radial-gradient(ellipse 60% 50% at 10% 0%, rgba(10, 122, 255, 0.22), transparent 70%),
+				radial-gradient(ellipse 50% 45% at 95% 10%, rgba(255, 149, 0, 0.18), transparent 70%),
+				radial-gradient(ellipse 55% 50% at 80% 95%, rgba(43, 179, 201, 0.20), transparent 70%),
+				radial-gradient(ellipse 45% 40% at 5% 90%, rgba(162, 89, 230, 0.14), transparent 70%),
+				var(--fondo);
+		}
+
+		.contenedor {
+			max-width: 1400px;
+			margin: 0 auto;
+			padding: 0 20px;
+		}
+
+		/* superficie de vidrio reutilizable */
+		.vidrio {
+			position: relative;
+			background: var(--vidrio);
+			-webkit-backdrop-filter: var(--vidrio-blur);
+			backdrop-filter: var(--vidrio-blur);
+			border: 1px solid var(--vidrio-borde);
+			border-radius: var(--radio);
+			box-shadow: var(--brillo), var(--sombra);
+		}
+
+		/* ----- encabezado ----- */
 		header {
-			padding: 1em 1em 0.2em;
+			padding: 36px 0 18px;
+			display: flex;
+			flex-wrap: wrap;
+			align-items: flex-end;
+			justify-content: space-between;
+			gap: 12px 24px;
+		}
+		.eyebrow {
+			font-size: 13px;
+			font-weight: 600;
+			color: var(--tinta-2);
+			margin: 0 0 6px;
 		}
 		h1 {
-			font-size: clamp(1.3em, 3.5vw, 2em);
+			font-size: clamp(30px, 4.6vw, 52px);
+			line-height: 1.02;
+			letter-spacing: -0.035em;
+			font-weight: 800;
 			margin: 0;
 		}
+		h1 .suave { color: var(--tinta-3); font-weight: 700; }
 		#carrera {
-			display: block;
-			font-size: 0.6em;
-			font-weight: 600;
-			color: var(--azul);
-			margin-top: 0.2em;
-		}
-
-		/* ----- controles ----- */
-		.controles {
-			display: flex;
-			flex-wrap: wrap;
-			justify-content: center;
-			align-items: flex-end;
-			gap: 0.8em 1.5em;
-			max-width: 900px;
-			margin: 1em auto;
-			padding: 0.9em 1em;
-			background: var(--suave);
-			border: 1px solid var(--borde);
-			border-radius: 10px;
-		}
-		.control { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35em; text-align: left; }
-		.control-label { font-size: 0.8em; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--gris); }
-		.segmentado {
 			display: inline-flex;
-			border: 1px solid var(--azul);
-			border-radius: 8px;
-			overflow: hidden;
-		}
-		.segmentado button {
-			border-radius: 0;
-			background: #fff;
+			align-items: center;
+			gap: 8px;
+			font-size: 14px;
+			font-weight: 600;
+			padding: 8px 14px;
+			border-radius: 999px;
 			color: var(--azul);
-			padding: 0.5em 1em;
 		}
-		.segmentado button + button { border-left: 1px solid var(--azul); }
-		.segmentado button.activo { background: var(--azul); color: #fff; }
-		select {
-			font: inherit;
-			padding: 0.45em 0.6em;
-			border: 1px solid var(--borde);
-			border-radius: 8px;
-			background: #fff;
-			max-width: 100%;
-			min-width: 260px;
-		}
-		@media (max-width: 520px) {
-			.control, .segmentado, select { width: 100%; min-width: 0; }
-			.segmentado button { flex: 1; }
+		#carrera::before {
+			content: "";
+			width: 8px; height: 8px;
+			border-radius: 50%;
+			background: var(--azul);
+			box-shadow: 0 0 0 4px rgba(10, 122, 255, 0.15);
 		}
 
-		/* ----- resumen de avance ----- */
+		/* ----- tarjetas de avance ----- */
 		.resumen {
 			display: grid;
-			grid-template-columns: 2fr 1fr 1fr 1fr;
-			gap: 0.8em;
-			max-width: 1100px;
-			margin: 1em auto 0;
-			padding: 0 1em;
-			text-align: left;
+			grid-template-columns: 1.7fr 1fr 1fr 1fr;
+			gap: 14px;
 		}
-		.stat {
-			padding: 0.9em 1em;
-			border: 1px solid var(--borde);
-			border-radius: 10px;
-			background: #fff;
+		.stat { padding: 18px 20px; }
+		.stat-label { font-size: 13px; font-weight: 600; color: var(--tinta-2); }
+		.stat-valor {
+			font-size: 40px;
+			font-weight: 750;
+			letter-spacing: -0.04em;
+			line-height: 1.05;
+			margin: 8px 0 6px;
+			font-variant-numeric: tabular-nums;
 		}
-		.stat-label { font-size: 0.75em; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gris); }
-		.stat-valor { font-size: 2.2em; font-weight: 800; line-height: 1.15; margin: 0.15em 0; font-variant-numeric: tabular-nums; }
-		.stat-valor small { font-size: 0.5em; font-weight: 600; color: var(--gris); }
-		.stat-sub { font-size: 0.8em; color: var(--gris); }
-		.barra { height: 8px; border-radius: 4px; background: #e6e9ee; overflow: hidden; margin: 0.4em 0; }
-		#stat-barra { height: 100%; width: 0; background: var(--azul); transition: width 0.3s; }
-		.stat-cursando .stat-valor { color: #1d4ed8; }
-		.stat-disponibles .stat-valor { color: #18a957; }
-		@media (max-width: 800px) {
-			.resumen { grid-template-columns: 1fr 1fr 1fr; gap: 0.5em; }
-			.stat-ancha { grid-column: 1 / -1; }
+		.stat-valor small { font-size: 17px; font-weight: 600; color: var(--tinta-3); letter-spacing: -0.01em; }
+		.stat-sub { font-size: 12.5px; color: var(--tinta-2); line-height: 1.4; }
+		.barra {
+			height: 8px;
+			border-radius: 999px;
+			background: rgba(118, 118, 128, 0.14);
+			overflow: hidden;
+			margin: 4px 0 8px;
 		}
-		@media (max-width: 560px) {
-			.stat { padding: 0.6em 0.7em; }
-			.stat-label { font-size: 0.65em; }
-			.stat-valor { font-size: 1.6em; }
-			.stat-sub:not(#stat-pct) { display: none; }
+		#stat-barra {
+			height: 100%;
+			width: 0;
+			border-radius: 999px;
+			background: linear-gradient(90deg, #3d9bff, var(--azul));
+			box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+			transition: width 0.5s cubic-bezier(.2, .8, .2, 1);
 		}
+		.stat-cursando .stat-valor { color: var(--azul); }
+		.stat-disponibles .stat-valor { color: var(--verde); }
 
-		/* ----- herramientas ----- */
-		.herramientas {
+		/* ----- barra de controles ----- */
+		.barra-controles {
+			margin-top: 14px;
+			padding: 14px;
 			display: flex;
 			flex-wrap: wrap;
-			justify-content: space-between;
 			align-items: flex-end;
-			gap: 0.8em;
-			max-width: 1100px;
-			margin: 0 auto 1em;
-			padding: 0 1em;
+			gap: 14px 22px;
 		}
-		.botones { display: flex; flex-wrap: wrap; gap: 0.5em; }
-		.botones select { min-width: 0; }
-		button.secundario.activo { background: #18a957; border-color: #18a957; color: #fff; }
-		.segmentado button.modo-cursando-btn.activo { background: #1d4ed8; }
-		body.modo-cursando .canvas { outline: 3px dashed #1d4ed8; outline-offset: -3px; border-radius: 6px; }
+		.control { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+		.control-label { font-size: 12px; font-weight: 600; color: var(--tinta-2); padding-left: 4px; }
+		.separador { width: 1px; align-self: stretch; background: rgba(0, 0, 0, 0.07); }
+		.botones { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; align-items: center; }
 
-		#bienvenida {
-			max-width: 700px;
-			margin: 0 auto 1em;
-			padding: 0.8em 1em;
-			background: #eef4fb;
-			border: 1px solid #c9dcf0;
-			border-radius: 8px;
-			font-size: 0.95em;
+		/* control segmentado estilo iOS */
+		.segmentado {
+			display: inline-flex;
+			padding: 3px;
+			gap: 2px;
+			border-radius: 999px;
+			background: rgba(118, 118, 128, 0.13);
+			box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06);
 		}
-		#bienvenida button { margin-top: 0.5em; }
-		.hint-scroll { display: none; font-size: 0.85em; color: var(--gris); margin: 0 0 0.4em; }
-		@media (max-width: 900px) { .hint-scroll { display: block; } }
+		.segmentado button {
+			font: inherit;
+			font-size: 14px;
+			font-weight: 600;
+			color: var(--tinta-2);
+			background: transparent;
+			border: 0;
+			border-radius: 999px;
+			padding: 8px 16px;
+			cursor: pointer;
+			white-space: nowrap;
+			transition: background .2s, color .2s, box-shadow .2s;
+		}
+		.segmentado button:hover { color: var(--tinta); }
+		.segmentado button.activo {
+			background: #fff;
+			color: var(--tinta);
+			box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04), 0 3px 10px rgba(0, 0, 0, 0.1), inset 0 1px 0 #fff;
+		}
+		.segmentado .punto {
+			display: inline-block;
+			width: 7px; height: 7px;
+			border-radius: 50%;
+			margin-right: 7px;
+			vertical-align: 1px;
+			background: var(--tinta-3);
+		}
+		.segmentado .activo .punto-aprobar { background: var(--verde); }
+		.segmentado .activo .punto-cursando { background: var(--azul); }
+
+		/* botones de vidrio */
+		button.vidrio-btn, select {
+			font: inherit;
+			font-size: 14px;
+			font-weight: 600;
+			color: var(--tinta);
+			padding: 9px 16px;
+			border-radius: 999px;
+			border: 1px solid rgba(255, 255, 255, 0.85);
+			background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.5));
+			-webkit-backdrop-filter: blur(12px) saturate(170%);
+			backdrop-filter: blur(12px) saturate(170%);
+			box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(16, 24, 40, 0.06), 0 4px 14px rgba(16, 24, 40, 0.07);
+			cursor: pointer;
+			transition: transform .15s, box-shadow .2s, background .2s, color .2s;
+			white-space: nowrap;
+		}
+		button.vidrio-btn:hover, select:hover {
+			background: linear-gradient(180deg, #fff, rgba(255, 255, 255, 0.7));
+			box-shadow: inset 0 1px 0 #fff, 0 2px 4px rgba(16, 24, 40, 0.06), 0 8px 22px rgba(16, 24, 40, 0.1);
+		}
+		button.vidrio-btn:active { transform: scale(0.97); }
+		button.vidrio-btn.activo {
+			color: #fff;
+			border-color: rgba(255, 255, 255, 0.35);
+			background: linear-gradient(180deg, rgba(52, 199, 89, 0.95), rgba(40, 167, 69, 0.95));
+			box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 18px rgba(40, 167, 69, 0.3);
+		}
+		button.vidrio-btn.peligro { color: var(--rojo); }
+		button.vidrio-btn.primario {
+			color: #fff;
+			border-color: rgba(255, 255, 255, 0.35);
+			background: linear-gradient(180deg, #3d9bff, var(--azul));
+			box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 18px rgba(10, 122, 255, 0.3);
+		}
+		select {
+			-webkit-appearance: none;
+			appearance: none;
+			padding-right: 38px;
+			max-width: 100%;
+			background-image:
+				url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%236e6e73' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"),
+				linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.5));
+			background-repeat: no-repeat, no-repeat;
+			background-position: right 15px center, 0 0;
+		}
+		#minor-select { min-width: 300px; }
+		:focus-visible { outline: 3px solid rgba(10, 122, 255, 0.45); outline-offset: 2px; }
+
+		/* ----- bienvenida ----- */
+		#bienvenida {
+			margin-top: 14px;
+			padding: 14px 18px;
+			display: flex;
+			gap: 16px;
+			align-items: center;
+			justify-content: space-between;
+			font-size: 14px;
+			line-height: 1.5;
+			color: var(--tinta-2);
+		}
+		#bienvenida strong { color: var(--tinta); }
 
 		/* ----- malla ----- */
+		.malla-panel { margin-top: 14px; padding: 10px 6px 6px; }
 		.canvas {
 			overflow-x: auto;
 			-webkit-overflow-scrolling: touch;
-			text-align: left;
+			border-radius: 16px;
+			transition: box-shadow .2s;
 		}
-		.canvas svg { display: block; margin: 0 auto; }
+		.canvas svg { display: block; margin: 0 auto; font-family: inherit; }
+		.canvas .ramo { transition: transform .15s; }
+		body.modo-cursando .malla-panel { box-shadow: var(--brillo), var(--sombra), 0 0 0 3px rgba(10, 122, 255, 0.35); }
+		.hint-scroll { display: none; font-size: 12.5px; color: var(--tinta-2); text-align: center; margin: 4px 0 2px; }
+
 		.color-description {
 			display: flex;
 			justify-content: center;
 			flex-wrap: wrap;
-			gap: 0.4em 1.2em;
-			margin: 1em;
-			font-size: 0.85em;
+			gap: 6px 8px;
+			padding: 12px 10px 8px;
+			font-size: 12.5px;
+			font-weight: 500;
+			color: var(--tinta-2);
 		}
-		.leyenda-item { display: flex; align-items: center; gap: 0.4em; }
-		.leyenda-color {
-			display: inline-block;
-			width: 14px; height: 14px;
-			border-radius: 50%;
-			border: 1px solid #999;
+		.leyenda-item {
+			display: inline-flex;
+			align-items: center;
+			gap: 7px;
+			padding: 5px 11px 5px 9px;
+			border-radius: 999px;
+			background: rgba(255, 255, 255, 0.6);
+			border: 1px solid rgba(255, 255, 255, 0.8);
 		}
-		.info { font-size: 1.1em; margin: 0.5em 1em; }
-		button {
-			font: inherit;
-			font-size: 0.9em;
-			padding: 0.4em 1em;
-			border: none;
-			border-radius: 6px;
-			background: var(--azul);
-			color: #fff;
-			cursor: pointer;
-		}
-		button.secundario { background: #fff; color: var(--azul); border: 1px solid var(--azul); }
+		.leyenda-color { width: 9px; height: 9px; border-radius: 3px; }
 
 		/* ----- panel del minor ----- */
-		#panel-minor {
-			max-width: 900px;
-			margin: 1.5em auto 0;
-			padding: 1em;
-			text-align: left;
-			border: 1px solid var(--borde);
-			border-radius: 10px;
-		}
-		#panel-minor h2 { margin: 0 0 0.2em; font-size: 1.3em; }
-		#minor-descripcion { margin: 0.2em 0; color: var(--gris); }
-		#minor-regla { margin: 0.4em 0 0.8em; font-weight: 600; }
-		#minor-progreso { display: flex; flex-wrap: wrap; gap: 0.4em; margin-bottom: 0.8em; }
-		.chip { padding: 0.25em 0.7em; border-radius: 999px; font-size: 0.85em; font-weight: 600; }
-		.chip-ok { background: #e3f4e8; color: var(--ok); }
-		.chip-pend { background: #fdf0e1; color: #8a4b08; }
-		.filtros { display: flex; flex-wrap: wrap; gap: 0.6em 1.2em; align-items: center; margin-bottom: 0.6em; font-size: 0.9em; }
+		#panel-minor { margin-top: 14px; padding: 22px; }
+		#panel-minor h2 { margin: 0 0 4px; font-size: 22px; letter-spacing: -0.02em; }
+		#minor-descripcion { margin: 0; color: var(--tinta-2); font-size: 14.5px; line-height: 1.5; max-width: 760px; }
+		#minor-regla { margin: 10px 0 14px; font-weight: 600; font-size: 14.5px; }
+		#minor-progreso { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+		.chip { padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+		.chip-ok { background: rgba(40, 167, 69, 0.12); color: #1d7a35; }
+		.chip-pend { background: rgba(118, 118, 128, 0.12); color: var(--tinta-2); }
+		.filtros { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 12px; font-size: 14px; color: var(--tinta-2); }
 		.filtros input[type=search] {
 			font: inherit;
-			padding: 0.4em 0.6em;
-			border: 1px solid var(--borde);
-			border-radius: 8px;
+			font-size: 14px;
+			padding: 10px 16px;
+			border-radius: 999px;
+			border: 1px solid rgba(255, 255, 255, 0.85);
+			background: rgba(118, 118, 128, 0.1);
 			flex: 1;
 			min-width: 200px;
+			color: var(--tinta);
 		}
-		#minor-cursos { display: grid; gap: 0.5em; max-height: 560px; overflow-y: auto; padding-right: 0.2em; }
+		.filtros label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+		input[type=checkbox] { accent-color: var(--azul); width: 17px; height: 17px; }
+		#minor-cursos {
+			display: grid;
+			grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+			gap: 10px;
+			max-height: 620px;
+			overflow-y: auto;
+			padding: 2px;
+		}
 		.curso {
 			display: flex;
-			gap: 0.7em;
+			gap: 12px;
 			align-items: flex-start;
-			padding: 0.6em 0.7em;
-			border: 1px solid var(--borde);
-			border-radius: 8px;
+			padding: 14px;
+			border-radius: 16px;
+			background: rgba(255, 255, 255, 0.62);
+			border: 1px solid rgba(255, 255, 255, 0.85);
+			box-shadow: inset 0 1px 0 #fff, 0 1px 3px rgba(16, 24, 40, 0.05);
 			cursor: pointer;
+			transition: box-shadow .2s, background .2s;
 		}
-		.curso input { margin-top: 0.25em; width: 18px; height: 18px; flex: none; }
-		.curso.elegido { border-color: #F7A541; background: #fff7ec; }
-		.curso.bloqueado { opacity: 0.6; cursor: default; }
+		.curso:hover { background: rgba(255, 255, 255, 0.85); }
+		.curso input { margin-top: 2px; flex: none; }
+		.curso.elegido { background: rgba(255, 149, 0, 0.1); border-color: rgba(255, 149, 0, 0.45); }
+		.curso.bloqueado { opacity: 0.55; cursor: default; }
 		.curso-info { flex: 1; min-width: 0; }
-		.curso-titulo { overflow-wrap: anywhere; }
-		.curso-meta { display: flex; flex-wrap: wrap; gap: 0.3em; margin: 0.3em 0; }
-		.tag { font-size: 0.75em; padding: 0.1em 0.5em; border-radius: 4px; background: #eef0f3; }
-		.tag-minimo { background: #fff2a8; }
-		.tag-ok { background: #e3f4e8; color: var(--ok); }
-		.tag-falta { background: #fde8e6; color: var(--falta); }
-		.curso-req { font-size: 0.82em; color: var(--gris); overflow-wrap: anywhere; }
-		.req-ok { color: var(--ok); font-weight: 700; }
-		.req-falta { color: var(--falta); font-weight: 700; }
-		.req-otro { color: #9aa1ab; }
-		.curso-nota { font-size: 0.8em; color: #8a4b08; margin-top: 0.2em; }
-		.vacio { color: var(--gris); }
-		.nota { font-size: 0.8em; color: var(--gris); max-width: 800px; margin: 1.5em auto; padding: 0 1em; }
+		.curso-titulo { font-size: 14.5px; line-height: 1.35; overflow-wrap: anywhere; }
+		.curso-titulo strong { font-weight: 700; margin-right: 2px; }
+		.curso-meta { display: flex; flex-wrap: wrap; gap: 5px; margin: 7px 0; }
+		.tag { font-size: 11.5px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: rgba(118, 118, 128, 0.12); color: var(--tinta-2); }
+		.tag-minimo { background: rgba(162, 89, 230, 0.13); color: #7a3bbd; }
+		.tag-ok { background: rgba(40, 167, 69, 0.12); color: #1d7a35; }
+		.tag-falta { background: rgba(229, 72, 59, 0.1); color: #c0392b; }
+		.curso-req { font-size: 12.5px; color: var(--tinta-2); line-height: 1.45; overflow-wrap: anywhere; }
+		.req-ok { color: #1d7a35; font-weight: 700; }
+		.req-falta { color: #c0392b; font-weight: 700; }
+		.req-otro { color: #aeaeb2; }
+		.curso-nota { font-size: 12.5px; color: #a35a00; margin-top: 4px; }
+		.vacio { color: var(--tinta-2); }
+		.nota-panel { font-size: 12.5px; color: var(--tinta-2); margin: 14px 0 0; line-height: 1.5; }
+
+		footer { font-size: 12.5px; color: var(--tinta-3); line-height: 1.6; text-align: center; max-width: 780px; margin: 28px auto 0; }
+
+		/* ----- responsivo ----- */
+		@media (max-width: 1000px) {
+			.resumen { grid-template-columns: 1fr 1fr 1fr; }
+			.stat-ancha { grid-column: 1 / -1; }
+			.separador { display: none; }
+			.botones { margin-left: 0; }
+			.hint-scroll { display: block; }
+		}
+		@media (max-width: 600px) {
+			.contenedor { padding: 0 14px; }
+			header { padding-top: 22px; }
+			.resumen { gap: 8px; }
+			.stat { padding: 12px 14px; border-radius: 18px; }
+			.stat-label { font-size: 11.5px; }
+			.stat-valor { font-size: 28px; margin: 4px 0 2px; }
+			.stat-valor small { font-size: 13px; }
+			.stat-sub:not(#stat-pct) { display: none; }
+			.barra-controles { padding: 12px; }
+			.control, .segmentado, #minor-select { width: 100%; min-width: 0; }
+			.segmentado button { flex: 1; padding: 8px 10px; }
+			.botones { width: 100%; }
+			.botones > * { flex: 1 1 calc(50% - 8px); }
+			#bienvenida { flex-direction: column; align-items: stretch; }
+			#minor-cursos { grid-template-columns: 1fr; }
+			#panel-minor { padding: 16px; }
+		}
+		@media (prefers-reduced-motion: reduce) {
+			* { transition: none !important; }
+		}
 	</style>
 </head>
 <body>
-	<header>
-		<h1>Malla Interactiva Ingeniería Comercial UC <span id="carrera"></span></h1>
-	</header>
+	<div class="fondo" aria-hidden="true"></div>
 
-	<section class="resumen" aria-label="Tu avance">
-		<div class="stat stat-ancha">
-			<div class="stat-label">Créditos aprobados</div>
-			<div class="stat-valor"><span id="stat-creditos">0</span><small> / <span id="stat-creditos-total">500</span> cr.</small></div>
-			<div class="barra"><div id="stat-barra"></div></div>
-			<div class="stat-sub" id="stat-pct">0% aprobado</div>
-		</div>
-		<div class="stat">
-			<div class="stat-label">Ramos aprobados</div>
-			<div class="stat-valor"><span id="stat-ramos">0</span><small> / <span id="stat-ramos-total">0</span></small></div>
-			<div class="stat-sub">Sin contar exámenes ni tests de inglés</div>
-		</div>
-		<div class="stat stat-cursando">
-			<div class="stat-label">Cursando</div>
-			<div class="stat-valor" id="stat-cursando">0</div>
-			<div class="stat-sub" id="stat-cursando-cr">0 créditos este semestre</div>
-		</div>
-		<div class="stat stat-disponibles">
-			<div class="stat-label">Disponibles</div>
-			<div class="stat-valor" id="stat-disponibles">0</div>
-			<div class="stat-sub">Cumples sus requisitos. No cuenta Formación General ni optativos</div>
-		</div>
-	</section>
+	<div class="contenedor">
+		<header>
+			<div>
+				<p class="eyebrow">Pontificia Universidad Católica de Chile · Admisión 2024</p>
+				<h1>Malla Interactiva<br><span class="suave">Ingeniería Comercial</span></h1>
+			</div>
+			<span id="carrera" class="vidrio"></span>
+		</header>
 
-	<div class="controles">
-		<div class="control">
-			<span class="control-label">Mención (semestres IX y X)</span>
-			<div class="segmentado" role="group" aria-label="Mención">
-				<button type="button" class="mencion-btn" data-m="ICOMA">Administración</button>
-				<button type="button" class="mencion-btn" data-m="ICOME">Economía</button>
+		<section class="resumen" aria-label="Tu avance">
+			<div class="stat stat-ancha vidrio">
+				<div class="stat-label">Créditos aprobados</div>
+				<div class="stat-valor"><span id="stat-creditos">0</span><small> / <span id="stat-creditos-total">500</span> cr.</small></div>
+				<div class="barra"><div id="stat-barra"></div></div>
+				<div class="stat-sub" id="stat-pct">0% aprobado</div>
+			</div>
+			<div class="stat vidrio">
+				<div class="stat-label">Ramos aprobados</div>
+				<div class="stat-valor"><span id="stat-ramos">0</span><small> / <span id="stat-ramos-total">0</span></small></div>
+				<div class="stat-sub">Sin contar exámenes ni tests de inglés</div>
+			</div>
+			<div class="stat stat-cursando vidrio">
+				<div class="stat-label">Cursando</div>
+				<div class="stat-valor" id="stat-cursando">0</div>
+				<div class="stat-sub" id="stat-cursando-cr">0 créditos este semestre</div>
+			</div>
+			<div class="stat stat-disponibles vidrio">
+				<div class="stat-label">Disponibles</div>
+				<div class="stat-valor" id="stat-disponibles">0</div>
+				<div class="stat-sub">Cumples sus requisitos. No cuenta Formación General ni optativos</div>
+			</div>
+		</section>
+
+		<div class="barra-controles vidrio">
+			<div class="control">
+				<span class="control-label">Mención · semestres IX y X</span>
+				<div class="segmentado" role="group" aria-label="Mención">
+					<button type="button" class="mencion-btn" data-m="ICOMA">Administración</button>
+					<button type="button" class="mencion-btn" data-m="ICOME">Economía</button>
+				</div>
+			</div>
+			<div class="control">
+				<label class="control-label" for="minor-select">Minor u optativos · semestres VI a VIII</label>
+				<select id="minor-select"></select>
+			</div>
+			<div class="separador" aria-hidden="true"></div>
+			<div class="control">
+				<span class="control-label">Al tocar un ramo</span>
+				<div class="segmentado" role="group" aria-label="Modo de click">
+					<button type="button" class="modo-btn" data-modo="aprobar"><span class="punto punto-aprobar"></span>Aprobado</button>
+					<button type="button" class="modo-btn" data-modo="cursando"><span class="punto punto-cursando"></span>Cursando</button>
+				</div>
+			</div>
+			<div class="botones">
+				<select id="avance-rapido" aria-label="Avance rápido"></select>
+				<button type="button" id="btn-resaltar" class="vidrio-btn">Resaltar disponibles</button>
+				<button type="button" class="vidrio-btn" onclick="limpiarCursando()">Quitar cursando</button>
+				<button type="button" class="vidrio-btn peligro" onclick="limpiarRamos()">Reiniciar</button>
 			</div>
 		</div>
-		<div class="control">
-			<label class="control-label" for="minor-select">Minor u optativos (semestres VI a VIII)</label>
-			<select id="minor-select"></select>
-		</div>
-	</div>
 
-	<div class="herramientas">
-		<div class="control">
-			<span class="control-label">Al hacer click en un ramo…</span>
-			<div class="segmentado" role="group" aria-label="Modo de click">
-				<button type="button" class="modo-btn" data-modo="aprobar">✕ Marcar aprobado</button>
-				<button type="button" class="modo-btn modo-cursando-btn" data-modo="cursando">▶ Marcar cursando</button>
+		<div id="bienvenida" class="vidrio">
+			<span>
+				<strong>Toca un ramo para marcarlo como aprobado</strong> y se irán liberando los que lo piden como requisito.
+				Cambia a <strong>Cursando</strong> para marcar lo que tomas este semestre. Los círculos de abajo son los requisitos;
+				los de borde punteado, correquisitos. Todo se guarda en este navegador.
+			</span>
+			<button type="button" class="vidrio-btn primario" onclick="cerrarBienvenida()">Entendido</button>
+		</div>
+
+		<div class="malla-panel vidrio">
+			<p class="hint-scroll">Desliza hacia el lado para ver todos los semestres</p>
+			<div class="canvas"></div>
+			<div class="color-description"></div>
+		</div>
+
+		<section id="panel-minor" class="vidrio" style="display:none">
+			<h2 id="minor-titulo"></h2>
+			<p id="minor-descripcion"></p>
+			<p id="minor-regla"></p>
+			<div id="minor-progreso"></div>
+			<div class="filtros">
+				<input type="search" id="buscar-curso" placeholder="Buscar curso por nombre o sigla">
+				<label><input type="checkbox" id="solo-disponibles"> Solo los que puedo tomar</label>
 			</div>
-		</div>
-		<div class="botones">
-			<select id="avance-rapido" aria-label="Avance rápido"></select>
-			<button type="button" id="btn-resaltar" class="secundario">Resaltar disponibles</button>
-			<button type="button" class="secundario" onclick="limpiarCursando()">Quitar cursando</button>
-			<button type="button" class="secundario" onclick="limpiarRamos()">Reiniciar avance</button>
-		</div>
+			<div id="minor-cursos"></div>
+			<p class="nota-panel">
+				Requisitos en <span class="req-ok">verde</span>: aprobados. En <span class="req-falta">rojo</span>: te faltan.
+				En <span class="req-otro">gris</span>: siglas de otros planes (casi siempre hay una alternativa con "o").
+				Confirma los requisitos oficiales en catalogo.uc.cl.
+			</p>
+		</section>
+
+		<footer>
+			Basado en el diagrama curricular oficial de Ingeniería Comercial UC, Admisión 2024 (versión septiembre 2026),
+			y en los listados de minors y optativos de la Facultad (actualización 05-11-2026).
+			En el semestre VI se puede tomar Estrategia Competitiva o Competencia y Mercado; se muestra la que exige cada mención.
+			Proyecto no oficial: revisa siempre tu avance curricular en el portal UC.
+		</footer>
 	</div>
-
-	<div id="bienvenida">
-		Haz click en un ramo para marcarlo como aprobado. A medida que apruebas ramos,
-		se van liberando los que tienen prerrequisitos (los bloqueados se ven más claros).
-		Los círculos abajo de cada ramo son sus requisitos; los grises con borde punteado son correquisitos.
-		Cambia a "Marcar cursando" para señalar los ramos que estás tomando este semestre.
-		Si eliges un minor, los cursos que marques ocupan los espacios de optativo en la malla.
-		Tu avance se guarda en este navegador.
-		<br><button type="button" onclick="cerrarBienvenida()">Entendido</button>
-	</div>
-
-	<p class="hint-scroll">Desliza hacia el lado para ver todos los semestres →</p>
-	<div class="canvas"></div>
-	<div class="color-description"></div>
-
-
-	<section id="panel-minor" style="display:none">
-		<h2 id="minor-titulo"></h2>
-		<p id="minor-descripcion"></p>
-		<p id="minor-regla"></p>
-		<div id="minor-progreso"></div>
-		<div class="filtros">
-			<input type="search" id="buscar-curso" placeholder="Buscar curso por nombre o sigla">
-			<label><input type="checkbox" id="solo-disponibles"> Solo los que puedo tomar</label>
-		</div>
-		<div id="minor-cursos"></div>
-		<p class="nota" style="margin:0.8em 0 0;padding:0;text-align:left">
-			Los requisitos en <span class="req-ok">verde</span> ya están aprobados, en <span class="req-falta">rojo</span> te faltan
-			y en <span class="req-otro">gris</span> son siglas de otros planes (normalmente hay una alternativa con "o").
-			Revisa siempre los requisitos oficiales en catalogo.uc.cl.
-		</p>
-	</section>
-
-	<p class="nota">
-		Basado en el diagrama curricular oficial de Ingeniería Comercial UC, Admisión 2024 (versión septiembre 2026),
-		y en los listados de minors y optativos de la Facultad (actualización 05-11-2026).
-		En el semestre VI se puede tomar Estrategia Competitiva ó Competencia y Mercado; se muestra la que exige cada mención.
-		Proyecto no oficial: revisa siempre tu avance curricular en el portal UC.
-	</p>
 
 	<script src="d3.js"></script>
-	<script src="data.js"></script>
-	<script src="minors.js"></script>
-	<script src="ramos.js"></script>
-	<script src="canvas.js"></script>
+	<script src="data.js?v=5"></script>
+	<script src="minors.js?v=5"></script>
+	<script src="ramos.js?v=5"></script>
+	<script src="canvas.js?v=5"></script>
 </body>
 </html>

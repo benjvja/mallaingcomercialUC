@@ -190,6 +190,17 @@ function dibujarMalla() {
 	var svg = d3.select(".canvas").append("svg")
 		.attr("width", width)
 		.attr("height", height);
+	var defs = svg.append("defs");
+	defs.append("filter").attr("id", "sombra-ramo")
+		.attr("x", "-20%").attr("y", "-20%").attr("width", "140%").attr("height", "150%")
+		.append("feDropShadow")
+		.attr("dx", 0).attr("dy", 2).attr("stdDeviation", 3)
+		.attr("flood-color", "#0b1b3a").attr("flood-opacity", 0.1);
+	var brillo = defs.append("linearGradient").attr("id", "brillo-ramo")
+		.attr("x1", 0).attr("y1", 0).attr("x2", 0).attr("y2", 1);
+	brillo.append("stop").attr("offset", "0%").attr("stop-color", "#ffffff").attr("stop-opacity", 0.75);
+	brillo.append("stop").attr("offset", "100%").attr("stop-color", "#ffffff").attr("stop-opacity", 0);
+
 	var drawer = svg.append('g').attr('transform', 'translate(10, 20)');
 
 	// Leyenda (solo los sectores que aparecen)
@@ -205,18 +216,24 @@ function dibujarMalla() {
 	var globalX = 0;
 	semesterKeys.forEach(function(semKey, i) {
 		var globalY = 0;
+		var mencion = i >= 8;
 		drawer.append("rect")
 			.attr("x", globalX).attr("y", globalY)
-			.attr("width", 120 * scaleX).attr("height", 30 * scaleY)
-			.attr("fill", i >= 8 ? '#2b5797' : 'gray');
+			.attr("width", 120 * scaleX).attr("height", 28 * scaleY)
+			.attr("rx", 14)
+			.attr("fill", mencion ? AZUL : "#ffffff")
+			.attr("fill-opacity", mencion ? 0.92 : 0.7)
+			.attr("stroke", mencion ? "none" : "rgba(0,0,0,0.06)")
+			.attr("filter", "url(#sombra-ramo)");
 		drawer.append("text")
 			.attr('x', globalX + 60 * scaleX)
-			.attr('y', globalY + 20 * scaleY)
-			.text(_s[i])
+			.attr('y', globalY + 18.5 * scaleY)
+			.text("Semestre " + _s[i])
 			.attr('text-anchor', 'middle')
-			.attr("font-family", "sans-serif")
-			.attr("font-weight", "bold")
-			.attr("fill", "white");
+			.attr("font-size", 11.5)
+			.attr("font-weight", 600)
+			.attr("letter-spacing", "0.02em")
+			.attr("fill", mencion ? "#ffffff" : TINTA);
 		globalY += 40 * scaleY;
 
 		Object.keys(malla[semKey]).forEach(function(ramoKey) {
@@ -226,7 +243,7 @@ function dibujarMalla() {
 		globalX += COL_WIDTH * scaleX;
 	});
 	drawer.selectAll(".ramo-label")
-		.call(wrap, 115 * scaleX, (100 - 100 / 5 * 2) * scaleY);
+		.call(wrap, 100 * scaleX, 54 * scaleY);
 
 	// Marcar los aprobados guardados
 	estado.aprobados.forEach(function(sigla) {

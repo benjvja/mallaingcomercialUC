@@ -58,7 +58,7 @@ const LICENCIATURA_BASE = {
 // y Mercado (EAE2130). Se muestra la que exige cada mención más adelante.
 function semestre6(electivo) {
   return [
-    ["Optativo de Profundización ó Curso de Minor", "OPM1", 10, "OPM"],
+    ["Optativo o Minor", "OPM1", 10, "OPM"],
     electivo,
     ["Contabilidad de Costos", "EAA2220", 5, "ADMIN", ["EAA2410"]],
     ["Marketing Analytics", "EAA2320", 10, "ADMIN", ["EAE2510", "EAA2310"]],
@@ -69,7 +69,7 @@ function semestre6(electivo) {
 
 const LICENCIATURA_FINAL = {
   s7: [
-    ["Optativo de Profundización ó Curso de Minor", "OPM2", 10, "OPM"],
+    ["Optativo o Minor", "OPM2", 10, "OPM"],
     ["Empresa y Legislación", "EAA2230", 5, "ADMIN", ["EAA2410"]],
     ["Macroeconomía II", "EAE2220", 10, "ECON", ["EAE2210"]],
     ["Contabilidad Gerencial", "EAA2240", 10, "ADMIN", ["EAA2210", "EAA2220"]],
@@ -77,9 +77,9 @@ const LICENCIATURA_FINAL = {
     ["Formación General", "FG4", 10, "FG"]
   ],
   s8: [
-    ["Optativo de Profundización ó Curso de Minor", "OPM3", 10, "OPM"],
-    ["Optativo de Profundización ó Curso de Minor", "OPM4", 10, "OPM"],
-    ["Formación General usada como Opt. de Prof. ó Curso de Minor", "OPM5", 10, "OPM"],
+    ["Optativo o Minor", "OPM3", 10, "OPM"],
+    ["Optativo o Minor", "OPM4", 10, "OPM"],
+    ["Formación General como Optativo o Minor", "OPM5", 10, "OPM"],
     ["Práctica Social", "EAF2500", 10, "FAC", ["EAE2120", "EAE2210", "EAA2110", "EAA2220", "EAA2310"]],
     ["Formación General", "FG5", 10, "FG"]
   ]
@@ -95,14 +95,14 @@ const datasets = {
       ["Dirección de Empresas y Estrategia", "EAA3401", 10, "ADMIN", ["EAA2110", "EAA2240", "EAA2320"], ["EAA3201"]],
       ["Dirección Financiera", "EAA3201", 10, "ADMIN", ["EAA2240"]],
       ["Gestión de Operaciones", "EAA3501", 10, "ADMIN", ["EAE2510", ["EAA2420", "EAE2130", "EAA2240"]]],
-      ["Optativo de Profundización (EAA3...)", "OPTA1", 10, "OPT"],
-      ["Optativo de Profundización (EAA3... ó EAE3...)", "OPTA2", 10, "OPT"]
+      ["Optativo EAA3...", "OPTA1", 10, "OPT"],
+      ["Optativo EAA3... ó EAE3...", "OPTA2", 10, "OPT"]
     ],
     s10: [
       ["Creación de Nuevas Empresas", "EAA3601", 10, "ADMIN", ["EAA3401", "EAA3201", "EAA2420"]],
       ["Liderazgo Estratégico", "EAA3101", 5, "ADMIN", ["EAA2110", "EAA3401"]],
-      ["Optativo de Profundización (EAA3...)", "OPTA3", 10, "OPT"],
-      ["Optativo de Profundización (EAA3... ó EAE3...)", "OPTA4", 10, "OPT"],
+      ["Optativo EAA3...", "OPTA3", 10, "OPT"],
+      ["Optativo EAA3... ó EAE3...", "OPTA4", 10, "OPT"],
       ["Práctica Profesional", "EAA3500", 15, "ADMIN", ["EAF2500", "EAA3401", "EAA3201", "EAA2420"]]
     ]
   }),
@@ -115,31 +115,30 @@ const datasets = {
       // Aplicada (EAE3102) o Teoría Econométrica I (EAE350B, 12 cr.). Todos piden EAE2510.
       ["Micro ó Macro-econometría Aplicada ó Teoría Econométrica I", "EAE3101", 10, "ECON", ["EAE2510"]],
       ["Macroeconomía Internacional", "EAE3210", 10, "ECON", ["EAE2120", "EAE2220"]],
-      ["Optativo de Profundización (EAE3...)", "OPTE1", 10, "OPT"],
-      ["Optativo de Profundización (EAE3...)", "OPTE2", 10, "OPT"],
-      ["Optativo de Profundización (EAE3... ó EAA3...)", "OPTE3", 10, "OPT"]
+      ["Optativo EAE3...", "OPTE1", 10, "OPT"],
+      ["Optativo EAE3...", "OPTE2", 10, "OPT"],
+      ["Optativo EAE3... ó EAA3...", "OPTE3", 10, "OPT"]
     ],
     s10: [
       ["Desafíos de la Economía Aplicada", "EAE3601", 15, "ECON", ["EAE2130", "EAE3210", ECONOMETRIA_APLICADA]],
-      ["Optativo de Profundización (EAE3...)", "OPTE4", 10, "OPT"],
-      ["Optativo de Profundización (EAE3... ó EAA3...)", "OPTE5", 10, "OPT"],
+      ["Optativo EAE3...", "OPTE4", 10, "OPT"],
+      ["Optativo EAE3... ó EAA3...", "OPTE5", 10, "OPT"],
       ["Práctica Profesional", "EAE3500", 15, "ECON", ["EAF2500", "EAE2130", "EAE3210", ECONOMETRIA_APLICADA]]
     ]
   })
 };
 
-// [color de fondo, descripción en la leyenda, color del texto]
-// Colores tomados de la leyenda del diagrama curricular oficial.
+// [color de acento, descripción en la leyenda]. Las tarjetas usan el color como franja y tinte suave.
 const SECTORES = {
-  ECON:  ["#8EB4E3", "Cursos de Economía", "#ffffff"],
-  ADMIN: ["#FFF2A8", "Cursos de Administración", "#333333"],
-  OTRAS: ["#FBC9A0", "Cursos de otras disciplinas", "#333333"],
-  FAC:   ["#C9DCA6", "Cursos de la Facultad", "#333333"],
-  FG:    ["#CDE6EE", "Formación General", "#333333"],
-  OPM:   ["#FFE600", "Optativo de Profundización ó Minor", "#333333"],
-  OPT:   ["#D3D3D3", "Optativo de Profundización de la Mención", "#333333"],
-  REQ:   ["#FFFFFF", "Otros requisitos", "#333333"],
-  MINOR: ["#F7A541", "Curso de Minor / Optativo elegido", "#333333"]
+  ECON:  ["#0a7aff", "Economía"],
+  ADMIN: ["#e0a100", "Administración"],
+  OTRAS: ["#ff6b3d", "Otras disciplinas"],
+  FAC:   ["#28a745", "Cursos de la Facultad"],
+  FG:    ["#2bb3c9", "Formación General"],
+  OPM:   ["#a259e6", "Optativo de Prof. ó Minor"],
+  OPT:   ["#8e8e93", "Optativo de la Mención"],
+  REQ:   ["#b4b4bb", "Otros requisitos"],
+  MINOR: ["#ff9500", "Curso de Minor elegido"]
 };
 
 const colorSets = { ICOMA: SECTORES, ICOME: SECTORES };
