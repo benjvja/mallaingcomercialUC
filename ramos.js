@@ -7,6 +7,8 @@ var TINTA = "#1d1d1f";      // texto principal
 var TINTA_SUAVE = "#6e6e73"; // texto secundario
 var VERDE = "#28a745";
 var AZUL = "#0a7aff";
+var ROJO = "#e5483b";
+var MORADO = "#7c4dff";
 
 // Devuelve el ramo (dentro de all_ramos) que representa un prerrequisito.
 // Un prerrequisito puede ser una sigla o una lista de alternativas ("cualquiera de").
@@ -32,7 +34,7 @@ function Ramo(nombre, sigla, creditos, sector, prer, id, colorBySector, coreq) {
 	var cursando = false;
 	var disponible = false;
 	var self = this;
-	var ramo;
+	var ramo = d3.select(null); // vacío hasta que se dibuja (en "Mi plan" los aprobados no se dibujan)
 
 	function colorDe(sector) {
 		return (colorBySector[sector] || ["#8e8e93"])[0];
@@ -216,6 +218,41 @@ function Ramo(nombre, sigla, creditos, sector, prer, id, colorBySector, coreq) {
 			.attr("fill", "white")
 			.text("CURSANDO");
 
+		// requisitos no cumplidos a tiempo (planificador)
+		var aviso = ramo.append("g").attr("class", "aviso-mark").attr("opacity", 0)
+			.attr("pointer-events", "none");
+		aviso.append("rect")
+			.attr("x", posX + 1).attr("y", posY + 1)
+			.attr("width", w - 2).attr("height", h - 2)
+			.attr("rx", radio)
+			.attr("fill", "none")
+			.attr("stroke", ROJO)
+			.attr("stroke-width", 2.5);
+		aviso.append("circle")
+			.attr("cx", posX + w - 14).attr("cy", posY + 13).attr("r", 8.5)
+			.attr("fill", ROJO);
+		aviso.append("text")
+			.attr("x", posX + w - 14).attr("y", posY + 17)
+			.attr("text-anchor", "middle")
+			.attr("font-size", 11).attr("font-weight", 800)
+			.attr("fill", "white").text("!");
+
+		// semestre planificado (en la vista oficial)
+		var plan = ramo.append("g").attr("class", "plan-mark").attr("opacity", 0)
+			.attr("pointer-events", "none");
+		plan.append("rect")
+			.attr("class", "plan-fondo")
+			.attr("x", posX + w / 2 - 24).attr("y", posY - 7)
+			.attr("width", 48).attr("height", 15).attr("rx", 7.5)
+			.attr("fill", MORADO);
+		plan.append("text")
+			.attr("class", "plan-texto")
+			.attr("x", posX + w / 2).attr("y", posY + 3.5)
+			.attr("text-anchor", "middle")
+			.attr("font-size", 9).attr("font-weight", 700)
+			.attr("letter-spacing", "0.03em")
+			.attr("fill", "white");
+
 		ramo.append("title").text(self.nombre + " (" + self.sigla + ")" +
 			(self.reqTexto ? " · Requisitos: " + self.reqTexto : ""));
 		ramo.on('click', function() {
@@ -237,6 +274,20 @@ function Ramo(nombre, sigla, creditos, sector, prer, id, colorBySector, coreq) {
 		ramo.select(".cursando-mark").transition().duration(150).attr("opacity", cursando ? 1 : 0);
 		if (cursando) ramo.raise();
 		if (!silencioso) onRamosChange();
+	};
+
+	this.setAviso = function(valor) {
+		ramo.select(".aviso-mark").attr("opacity", valor ? 1 : 0);
+	};
+
+	this.setPlanLabel = function(texto) {
+		ramo.select(".plan-texto").text(texto || "");
+		ramo.select(".plan-mark").attr("opacity", texto ? 1 : 0);
+	};
+
+	// En "Mi plan" no se oscurecen los ramos bloqueados: se avisa con borde rojo
+	this.quitarVelo = function() {
+		ramo.select(".non-approved").attr("opacity", 0.001);
 	};
 
 	this.isCursando = function() {

@@ -392,6 +392,79 @@
 			#minor-cursos { grid-template-columns: 1fr; }
 			#panel-minor { padding: 16px; }
 		}
+
+		/* ----- planificador ----- */
+		.barra-plan {
+			margin-top: 14px;
+			padding: 14px;
+			display: flex;
+			flex-wrap: wrap;
+			align-items: flex-end;
+			gap: 14px 22px;
+		}
+		.barra-plan .control:not(:first-child) { display: none; }
+		body.en-plan .barra-plan .control { display: flex; }
+		.plan-resumen {
+			flex-basis: 100%;
+			margin: 0;
+			padding-left: 4px;
+			font-size: 14px;
+			font-weight: 600;
+			color: var(--tinta-2);
+		}
+		.plan-resumen.con-problemas { color: var(--rojo); }
+		.plan-resumen:empty { display: none; }
+		.segmentado .activo .punto-planificar { background: #7c4dff; }
+		body.modo-planificar .malla-panel { box-shadow: var(--brillo), var(--sombra), 0 0 0 3px rgba(124, 77, 255, 0.35); }
+		.plan-vacio {
+			margin: 8px 10px 4px;
+			padding: 14px 16px;
+			border-radius: 16px;
+			background: rgba(124, 77, 255, 0.08);
+			color: var(--tinta-2);
+			font-size: 14px;
+			line-height: 1.5;
+		}
+		.plan-vacio strong { color: var(--tinta); display: block; }
+		.popover {
+			position: absolute;
+			z-index: 50;
+			width: min(340px, calc(100vw - 24px));
+			padding: 14px;
+			display: none;
+			background: rgba(255, 255, 255, 0.82);
+			border-radius: 20px;
+			box-shadow: var(--brillo), 0 18px 50px rgba(16, 24, 40, 0.22);
+		}
+		.popover.abierto { display: block; animation: aparecer .16s ease-out; }
+		@keyframes aparecer { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+		.pop-sigla { font-size: 12px; font-weight: 600; color: var(--tinta-2); }
+		.pop-nombre { font-size: 15.5px; font-weight: 700; letter-spacing: -0.01em; margin: 2px 0 10px; }
+		.pop-titulo { font-size: 12px; font-weight: 600; color: var(--tinta-2); margin-bottom: 7px; }
+		.pop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+		.pop-chip {
+			font: inherit;
+			font-size: 13.5px;
+			font-weight: 600;
+			padding: 8px 0;
+			border-radius: 12px;
+			border: 1px solid rgba(255, 255, 255, 0.9);
+			background: rgba(118, 118, 128, 0.1);
+			color: var(--tinta);
+			cursor: pointer;
+			font-variant-numeric: tabular-nums;
+		}
+		.pop-chip:hover { background: rgba(124, 77, 255, 0.12); }
+		.pop-chip.activo { background: #7c4dff; color: #fff; box-shadow: 0 4px 14px rgba(124, 77, 255, 0.35); }
+		.pop-chip.invalido { color: var(--tinta-3); }
+		.pop-acciones { display: flex; flex-wrap: wrap; gap: 6px; }
+		.pop-acciones .vidrio-btn { padding: 7px 12px; font-size: 13px; }
+		button.vidrio-btn.activo-azul { color: #fff; background: linear-gradient(180deg, #3d9bff, var(--azul)); border-color: transparent; }
+		.pop-nota { font-size: 12px; color: var(--tinta-2); margin-top: 8px; }
+		@media (max-width: 600px) {
+			.barra-plan { padding: 12px; }
+			.barra-plan .control, .barra-plan .segmentado, .barra-plan select { width: 100%; }
+		}
 		@media (prefers-reduced-motion: reduce) {
 			* { transition: none !important; }
 		}
@@ -451,6 +524,7 @@
 				<div class="segmentado" role="group" aria-label="Modo de click">
 					<button type="button" class="modo-btn" data-modo="aprobar"><span class="punto punto-aprobar"></span>Aprobado</button>
 					<button type="button" class="modo-btn" data-modo="cursando"><span class="punto punto-cursando"></span>Cursando</button>
+					<button type="button" class="modo-btn" data-modo="planificar"><span class="punto punto-planificar"></span>Planificar</button>
 				</div>
 			</div>
 			<div class="botones">
@@ -461,10 +535,34 @@
 			</div>
 		</div>
 
+		<div class="barra-plan vidrio">
+			<div class="control">
+				<span class="control-label">Vista</span>
+				<div class="segmentado" role="group" aria-label="Vista">
+					<button type="button" class="vista-btn" data-vista="oficial">Malla oficial</button>
+					<button type="button" class="vista-btn" data-vista="plan">Mi plan por semestre</button>
+				</div>
+			</div>
+			<div class="control">
+				<label class="control-label" for="periodo-actual">Semestre actual</label>
+				<select id="periodo-actual"></select>
+			</div>
+			<div class="control">
+				<label class="control-label" for="max-creditos">Carga máxima</label>
+				<select id="max-creditos"></select>
+			</div>
+			<div class="botones">
+				<button type="button" id="btn-autoplan" class="vidrio-btn primario">Planificar automáticamente</button>
+				<button type="button" id="btn-borrar-plan" class="vidrio-btn peligro">Borrar plan</button>
+			</div>
+			<p id="plan-resumen" class="plan-resumen"></p>
+		</div>
+
 		<div id="bienvenida" class="vidrio">
 			<span>
 				<strong>Toca un ramo para marcarlo como aprobado</strong> y se irán liberando los que lo piden como requisito.
-				Cambia a <strong>Cursando</strong> para marcar lo que tomas este semestre. Los círculos de abajo son los requisitos;
+				Cambia a <strong>Cursando</strong> para marcar lo que tomas este semestre, o a <strong>Planificar</strong>
+				para elegir en qué semestre tomarás cada ramo (míralo ordenado en <strong>Mi plan por semestre</strong>). Los círculos de abajo son los requisitos;
 				los de borde punteado, correquisitos. Todo se guarda en este navegador.
 			</span>
 			<button type="button" class="vidrio-btn primario" onclick="cerrarBienvenida()">Entendido</button>
@@ -472,9 +570,16 @@
 
 		<div class="malla-panel vidrio">
 			<p class="hint-scroll">Desliza hacia el lado para ver todos los semestres</p>
+			<div id="plan-vacio" class="plan-vacio" style="display:none">
+				<strong>Aún no tienes semestres planificados.</strong>
+				Toca <em>Planificar automáticamente</em> para armar un plan con tus ramos pendientes
+				(respeta requisitos y la carga máxima), o toca cualquier ramo para elegir en qué semestre lo tomas.
+			</div>
 			<div class="canvas"></div>
 			<div class="color-description"></div>
 		</div>
+
+		<div id="popover" class="popover vidrio" role="dialog" aria-label="Elegir semestre"></div>
 
 		<section id="panel-minor" class="vidrio" style="display:none">
 			<h2 id="minor-titulo"></h2>
@@ -502,9 +607,10 @@
 	</div>
 
 	<script src="d3.js"></script>
-	<script src="data.js?v=5"></script>
-	<script src="minors.js?v=5"></script>
-	<script src="ramos.js?v=5"></script>
-	<script src="canvas.js?v=5"></script>
+	<script src="data.js?v=8"></script>
+	<script src="minors.js?v=8"></script>
+	<script src="ramos.js?v=8"></script>
+	<script src="planner.js?v=8"></script>
+	<script src="canvas.js?v=8"></script>
 </body>
 </html>

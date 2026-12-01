@@ -35,10 +35,16 @@ var estado = {
 	// siglas aprobadas (compartidas entre menciones)
 	aprobados: new Set((storageGet("malla_aprobados") || "").split(",").filter(Boolean)),
 	// siglas que se están cursando este semestre
-	cursando: new Set((storageGet("malla_cursando") || "").split(",").filter(Boolean))
+	cursando: new Set((storageGet("malla_cursando") || "").split(",").filter(Boolean)),
+	// plan de semestres futuros: { SIGLA: 1 (próximo semestre), 2, ... }
+	plan: leerJSON("malla_plan", {}),
+	// "oficial" (malla por semestre curricular) o "plan" (mi plan por semestre calendario)
+	vista: storageGet("malla_vista") === "plan" ? "plan" : "oficial",
+	periodoActual: storageGet("malla_periodo") || periodoPorDefecto(),
+	maxCreditos: parseInt(storageGet("malla_max_cr"), 10) || 50
 };
 
-// Qué hace un click sobre un ramo: "aprobar" o "cursando"
+// Qué hace un click sobre un ramo: "aprobar", "cursando" o "planificar"
 var modoClick = "aprobar";
 var resaltarDisponibles = storageGet("malla_resaltar") === "1";
 // Sectores que no se cuentan como "ramos" ni como "disponibles" en el resumen
@@ -46,7 +52,10 @@ var SIN_CONTAR_RAMOS = ["REQ"];
 var SIN_CONTAR_DISPONIBLES = ["REQ", "FG", "OPM", "OPT"];
 
 function clickRamo(r) {
-	if (modoClick === "cursando") {
+	if (estado.vista === "plan" || modoClick === "planificar") {
+		abrirPopover(r, d3.event);
+		if (d3.event) d3.event.stopPropagation();
+	} else if (modoClick === "cursando") {
 		if (r.isApproved()) r.approveRamo(true);
 		r.setCursando(!r.isCursando());
 	} else {
@@ -73,6 +82,10 @@ function guardarEstado() {
 	storageSet("malla_cursos_minor", JSON.stringify(estado.cursosMinor));
 	storageSet("malla_aprobados", Array.from(estado.aprobados).join(","));
 	storageSet("malla_cursando", Array.from(estado.cursando).join(","));
+	storageSet("malla_plan", JSON.stringify(estado.plan));
+	storageSet("malla_vista", estado.vista);
+	storageSet("malla_periodo", estado.periodoActual);
+	storageSet("malla_max_cr", String(estado.maxCreditos));
 }
 
 function cursosElegidos() {
@@ -160,12 +173,12 @@ function dibujarMalla() {
 		return parseInt(a.slice(1), 10) - parseInt(b.slice(1), 10);
 	});
 
-	var id = 1, longest_semester = 0;
-	semesterKeys.forEach(function(key) {
+	var id = 1;
+	semesterKeys.forEach(function(key, iSem) {
 		malla[key] = {};
-		longest_semester = Math.max(longest_semester, data[key].length);
 		data[key].forEach(function(r) {
 			var nuevo = new Ramo(r[0], r[1], r[2], r[3], r[4], id++, colorBySector, r[5]);
+			nuevo.semestre = iSem + 1;
 			if (r[6] !== undefined) {
 				nuevo.reqFn = compilarRequisito(r[6]);
 				nuevo.reqTexto = r[6] || "Sin requisitos";
@@ -177,14 +190,29 @@ function dibujarMalla() {
 		});
 	});
 
+	// Columnas a dibujar: semestres curriculares o semestres de mi plan
+	var columnas;
+	if (estado.vista === "plan") {
+		columnas = columnasPlan();
+	} else {
+		columnas = semesterKeys.map(function(k, i) {
+			return {
+				titulo: "Semestre " + _s[i],
+				tipo: i >= 8 ? "mencion" : "normal",
+				ramos: Object.keys(malla[k]).map(function(s) { return malla[k][s]; })
+			};
+		});
+	}
+	var longest_semester = Math.max(1, d3.max(columnas, function(c) { return c.ramos.length; }) || 0);
+
 	// En pantallas angostas se achica un poco la malla, pero nunca tanto que no se
 	// pueda leer: el resto se ve deslizando horizontalmente.
 	var container = document.querySelector('.canvas');
 	var available = (container ? container.clientWidth : window.innerWidth) - 10;
-	var required = COL_WIDTH * semesterKeys.length + 10;
+	var required = COL_WIDTH * columnas.length + 10;
 	scaleX = Math.min(1, Math.max(available / required, 0.75));
 
-	var width = COL_WIDTH * semesterKeys.length * scaleX + 20,
+	var width = COL_WIDTH * columnas.length * scaleX + 20,
 		height = (110 * longest_semester + 40) * scaleY + 30;
 
 	var svg = d3.select(".canvas").append("svg")
@@ -214,34 +242,51 @@ function dibujarMalla() {
 	});
 
 	var globalX = 0;
-	semesterKeys.forEach(function(semKey, i) {
+	var ESTILOS = {
+		normal:    { fill: "#ffffff", op: 0.7, texto: TINTA },
+		mencion:   { fill: AZUL, op: 0.92, texto: "#ffffff" },
+		actual:    { fill: AZUL, op: 0.92, texto: "#ffffff" },
+		exceso:    { fill: "#e5483b", op: 0.9, texto: "#ffffff" },
+		pendiente: { fill: "#8e8e93", op: 0.85, texto: "#ffffff" }
+	};
+	columnas.forEach(function(col) {
 		var globalY = 0;
-		var mencion = i >= 8;
+		var e = ESTILOS[col.tipo] || ESTILOS.normal;
 		drawer.append("rect")
 			.attr("x", globalX).attr("y", globalY)
 			.attr("width", 120 * scaleX).attr("height", 28 * scaleY)
 			.attr("rx", 14)
-			.attr("fill", mencion ? AZUL : "#ffffff")
-			.attr("fill-opacity", mencion ? 0.92 : 0.7)
-			.attr("stroke", mencion ? "none" : "rgba(0,0,0,0.06)")
+			.attr("fill", e.fill)
+			.attr("fill-opacity", e.op)
+			.attr("stroke", col.tipo === "normal" ? "rgba(0,0,0,0.06)" : "none")
 			.attr("filter", "url(#sombra-ramo)");
-		drawer.append("text")
+		var t = drawer.append("text")
 			.attr('x', globalX + 60 * scaleX)
 			.attr('y', globalY + 18.5 * scaleY)
-			.text("Semestre " + _s[i])
 			.attr('text-anchor', 'middle')
 			.attr("font-size", 11.5)
 			.attr("font-weight", 600)
 			.attr("letter-spacing", "0.02em")
-			.attr("fill", mencion ? "#ffffff" : TINTA);
+			.attr("fill", e.texto);
+		t.append("tspan").text(col.titulo);
+		if (col.sub) t.append("tspan").attr("fill-opacity", 0.75).attr("font-weight", 500).text(" · " + col.sub);
+		// achicar la letra si el título no cabe en la píldora
+		var fs = 11.5;
+		while (fs > 8 && t.node().getComputedTextLength() > 110 * scaleX) {
+			fs -= 0.5;
+			t.attr("font-size", fs).attr("letter-spacing", 0);
+		}
 		globalY += 40 * scaleY;
 
-		Object.keys(malla[semKey]).forEach(function(ramoKey) {
-			malla[semKey][ramoKey].draw(drawer, globalX, globalY, scaleX, scaleY);
+		col.ramos.forEach(function(r) {
+			r.draw(drawer, globalX, globalY, scaleX, scaleY);
 			globalY += 110 * scaleY;
 		});
 		globalX += COL_WIDTH * scaleX;
 	});
+	d3.select(".malla-panel").classed("vista-plan", estado.vista === "plan");
+	d3.select("#plan-vacio").style("display",
+		estado.vista === "plan" && !Object.keys(estado.plan).some(function(k) { return all_ramos[k]; }) ? null : "none");
 	drawer.selectAll(".ramo-label")
 		.call(wrap, 100 * scaleX, 54 * scaleY);
 
@@ -263,8 +308,10 @@ function actualizar() {
 		var r = all_ramos[k];
 		if (r.isApproved()) estado.aprobados.add(k); else estado.aprobados.delete(k);
 		if (r.isCursando()) estado.cursando.add(k); else estado.cursando.delete(k);
+		if (r.isApproved() || r.isCursando()) delete estado.plan[k];
 		r.verifyPrer();
 	});
+	resumenPlan();
 	actualizarResumen();
 	guardarEstado();
 	dibujarPanelMinor();
@@ -302,6 +349,7 @@ function elegirModo(m) {
 		.classed("activo", function() { return this.dataset.modo === m; })
 		.attr("aria-pressed", function() { return this.dataset.modo === m; });
 	d3.select("body").classed("modo-cursando", m === "cursando");
+	d3.select("body").classed("modo-planificar", m === "planificar");
 }
 
 function alternarResaltar() {
@@ -358,6 +406,10 @@ function actualizarControles() {
 	d3.select("#carrera").text("Mención " + MENCIONES[estado.mencion]);
 	document.title = "Malla Interactiva Ing. Comercial UC · " + MENCIONES[estado.mencion];
 	document.getElementById("minor-select").value = estado.minor;
+	d3.selectAll(".vista-btn")
+		.classed("activo", function() { return this.dataset.vista === estado.vista; })
+		.attr("aria-pressed", function() { return this.dataset.vista === estado.vista; });
+	d3.select("body").classed("en-plan", estado.vista === "plan");
 }
 
 function iniciarControles() {
@@ -379,8 +431,34 @@ function iniciarControles() {
 		avance.append("option").attr("value", i).text("Aprobado hasta semestre " + _s[i - 1]);
 	}
 	avance.on("change", function() { avanceRapido(this.value); });
+
+	// planificador
+	d3.selectAll(".vista-btn").on("click", function() { elegirVista(this.dataset.vista); });
+	var per = d3.select("#periodo-actual");
+	opcionesPeriodoActual().forEach(function(p) { per.append("option").attr("value", p).text(p); });
+	if (opcionesPeriodoActual().indexOf(estado.periodoActual) === -1) estado.periodoActual = periodoPorDefecto();
+	per.property("value", estado.periodoActual)
+		.on("change", function() { estado.periodoActual = this.value; dibujarMalla(); });
+	var maxCr = d3.select("#max-creditos");
+	CREDITOS_OPCIONES.forEach(function(c) { maxCr.append("option").attr("value", c).text("Máx. " + c + " cr por semestre"); });
+	maxCr.property("value", estado.maxCreditos)
+		.on("change", function() { estado.maxCreditos = parseInt(this.value, 10); dibujarMalla(); });
+	d3.select("#btn-autoplan").on("click", function() {
+		var hayPlan = Object.keys(estado.plan).some(function(k) { return all_ramos[k]; });
+		var desdeCero = hayPlan && confirm("¿Rehacer el plan desde cero?\n\nAceptar: reorganiza todo.\nCancelar: mantiene lo que ya planificaste y solo completa lo que falta.");
+		autoPlanificar(desdeCero);
+		if (estado.vista !== "plan") elegirVista("plan"); else dibujarMalla();
+	});
+	d3.select("#btn-borrar-plan").on("click", borrarPlan);
+
 	elegirModo("aprobar");
 	actualizarControles();
+}
+
+function elegirVista(v) {
+	estado.vista = v === "plan" ? "plan" : "oficial";
+	actualizarControles();
+	dibujarMalla();
 }
 
 /* ---------- panel del minor ---------- */
@@ -563,6 +641,8 @@ function limpiarRamos() {
 	});
 	estado.aprobados.clear();
 	estado.cursando.clear();
+	estado.plan = {};
+	if (estado.vista === "plan") { dibujarMalla(); return; }
 	actualizar();
 }
 
