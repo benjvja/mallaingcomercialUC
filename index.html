@@ -623,6 +623,8 @@
 			* { transition: none !important; }
 		}
 	</style>
+	<link rel="stylesheet" href="votos.css?v=1">
+	<script src="votos.js?v=1" defer></script>
 </head>
 <body>
 	<div class="fondo" aria-hidden="true"></div>
@@ -823,6 +825,25 @@
 				Requisitos en <span class="req-ok">verde</span>: aprobados. En <span class="req-falta">rojo</span>: te faltan.
 				En <span class="req-otro">gris</span>: siglas de otros planes (casi siempre hay una alternativa con "o").
 				Confirma los requisitos oficiales en catalogo.uc.cl.
+			</p>
+		</section>
+
+		<section id="panel-profes" class="vidrio" style="display:none">
+			<h2>Evalúa a tus profes</h2>
+			<p class="profes-intro">
+				Ponles nota de 1 a 5 a los profes que has tenido y ayuda a los demás a elegir sección.
+				Es anónimo. Puedes cambiar tu nota cuando quieras, o tocarla de nuevo para quitarla.
+			</p>
+			<div class="filtros">
+				<input type="search" id="buscar-profe" placeholder="Buscar por profe, ramo o sigla" aria-label="Buscar profe">
+				<label><input type="checkbox" id="solo-mis-profes"> Solo de ramos que aprobé o estoy cursando</label>
+			</div>
+			<p id="profes-aviso" role="alert"></p>
+			<div id="profes-lista"></div>
+			<p id="profes-vacio" class="vacio" style="display:none">No hay profes que coincidan.</p>
+			<p class="nota-panel">
+				Profes del material docente 1-2027 de la Facultad. El promedio aparece desde los 3 votos.
+				Son opiniones de estudiantes, no una evaluación oficial.
 			</p>
 		</section>
 

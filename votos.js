@@ -1,0 +1,111 @@
+// Votación de profes. La lista está en profes.json y los votos los guarda servidor/index.js.
+(function() {
+	var panel = d3.select("#panel-profes");
+	var profes = [], nombresRamos = {}, votos = {}, mios = {};
+
+	function normalizar(t) {
+		return t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+	}
+
+	function pedirJSON(url, opciones) {
+		return fetch(url, opciones).then(function(r) {
+			// Donde no está el servidor de votos, /api responde una página y no JSON
+			if ((r.headers.get("Content-Type") || "").indexOf("json") < 0) throw new Error("Sin servidor de votos");
+			return r.json().then(function(d) {
+				if (!r.ok) throw new Error(d.error);
+				return d;
+			});
+		});
+	}
+
+	function visibles() {
+		var palabras = normalizar(d3.select("#buscar-profe").property("value")).split(/\s+/).filter(Boolean);
+		var soloMios = d3.select("#solo-mis-profes").property("checked");
+		return profes.filter(function(p) {
+			if (soloMios && !p.ramos.some(function(s) { return estado.aprobados.has(s) || estado.cursando.has(s); })) return false;
+			return palabras.every(function(w) { return p.texto.indexOf(w) >= 0; });
+		});
+	}
+
+	function textoVotos(p) {
+		var n = (votos[p.id] || {}).n || 0;
+		var t = n === 0 ? "Sin votos" : n === 1 ? "1 voto" : n + " votos";
+		return mios[p.id] ? t + " · el tuyo: " + mios[p.id] : t;
+	}
+
+	function pintarTarjeta(p) {
+		var t = d3.select(this), v = votos[p.id] || {};
+		t.select(".profe-prom").text(v.prom ? v.prom.toFixed(1).replace(".", ",") : "");
+		t.select(".profe-n").text(textoVotos(p));
+		t.selectAll(".estrella")
+			.classed("llena", function(k) { return k <= (mios[p.id] || 0); })
+			.attr("aria-pressed", function(k) { return String(k === mios[p.id]); });
+	}
+
+	function pintar() {
+		var lista = visibles();
+		var sel = d3.select("#profes-lista").selectAll(".profe").data(lista, function(p) { return p.id; });
+		sel.exit().remove();
+		var nuevo = sel.enter().append("div").attr("class", "profe");
+		var cabeza = nuevo.append("div").attr("class", "profe-cabeza");
+		cabeza.append("span").attr("class", "profe-nombre").text(function(p) { return p.nombre; });
+		cabeza.append("span").attr("class", "profe-prom");
+		nuevo.append("div").attr("class", "profe-ramos").text(function(p) {
+			// Hay ramos con el mismo nombre y dos siglas (una por plan de estudios)
+			var nombres = p.ramos.map(function(s) { return nombresRamos[s]; });
+			return nombres.filter(function(n, i) {
+				return nombres.findIndex(function(m) { return normalizar(m) === normalizar(n); }) === i;
+			}).join(" · ");
+		});
+		var pie = nuevo.append("div").attr("class", "profe-pie");
+		pie.append("div").attr("class", "estrellas").attr("role", "group")
+			.attr("aria-label", function(p) { return "Tu nota para " + p.nombre; })
+			.each(function(p) {
+				d3.select(this).selectAll("button").data([1, 2, 3, 4, 5]).enter().append("button")
+					.attr("type", "button").attr("class", "estrella").text("★")
+					.attr("aria-label", function(k) { return k + " de 5"; })
+					.on("click", function(k) { votar(p, k, this.parentNode); });
+			});
+		pie.append("span").attr("class", "profe-n");
+		sel.merge(nuevo).order().each(pintarTarjeta);
+		d3.select("#profes-vacio").style("display", lista.length ? "none" : null);
+	}
+
+	// Tocar de nuevo la misma nota quita el voto
+	function votar(p, k, grupo) {
+		var nota = mios[p.id] === k ? 0 : k;
+		d3.select(grupo).classed("enviando", true);
+		d3.select("#profes-aviso").text("");
+		pedirJSON("/api/votos", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ profe: p.id, nota: nota })
+		}).then(function(r) {
+			votos[p.id] = r.voto;
+			if (r.mio) mios[p.id] = r.mio; else delete mios[p.id];
+		}).catch(function(e) {
+			d3.select("#profes-aviso").text(e instanceof TypeError ? "No se pudo guardar tu voto. Revisa tu conexión." : e.message);
+		}).then(function() {
+			d3.select(grupo).classed("enviando", false);
+			pintar();
+		});
+	}
+
+	Promise.all([pedirJSON("profes.json?v=1"), pedirJSON("/api/votos")]).then(function(r) {
+		nombresRamos = r[0].ramos;
+		profes = r[0].profes;
+		profes.forEach(function(p) {
+			p.texto = normalizar([p.nombre].concat(p.ramos, p.ramos.map(function(s) { return nombresRamos[s]; })).join(" "));
+		});
+		votos = r[1].votos;
+		mios = r[1].mios;
+		panel.style("display", null);
+		pintar();
+		d3.select("#buscar-profe").on("input", pintar);
+		d3.select("#solo-mis-profes").on("change", pintar);
+		// Si marcas un ramo con el filtro puesto, la lista se pone al día
+		document.addEventListener("click", function(e) {
+			if (d3.select("#solo-mis-profes").property("checked") && !panel.node().contains(e.target)) setTimeout(pintar, 0);
+		});
+	}).catch(function() { /* sin servidor de votos, la sección queda oculta */ });
+})();
