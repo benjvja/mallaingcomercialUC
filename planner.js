@@ -124,9 +124,11 @@ function autoPlanificar(desdeCero) {
 }
 
 function borrarPlan() {
-	if (!confirm("¿Borrar todo el plan de semestres futuros? Tus ramos aprobados y cursando no cambian.")) return;
-	Object.keys(all_ramos).forEach(function(k) { delete estado.plan[k]; });
-	dibujarMalla();
+	conDeshacer(function() {
+		Object.keys(all_ramos).forEach(function(k) { delete estado.plan[k]; });
+		dibujarMalla();
+		return "Borramos tu plan. Tus ramos aprobados y cursando siguen igual.";
+	});
 }
 
 // Columnas para la vista "Mi plan"
@@ -144,15 +146,16 @@ function columnasPlan() {
 			.sort(function(a, b) { return a.semestre - b.semestre || a.id - b.id; });
 		var cr = ramos.reduce(function(s, r) { return s + r.creditos; }, 0);
 		cols.push({
+			n: n,
 			titulo: n === 0 ? "Ahora " + etiquetaPeriodo(0) : etiquetaPeriodo(n),
-			sub: cr + " cr",
+			sub: cr + " cr" + (n > 0 && cr > estado.maxCreditos ? " · " + (cr - estado.maxCreditos) + " de más" : ""),
 			tipo: n === 0 ? "actual" : (cr > estado.maxCreditos ? "exceso" : "normal"),
 			ramos: ramos
 		});
 	}
 	if (sinPlan.length) {
 		sinPlan.sort(function(a, b) { return a.semestre - b.semestre || a.id - b.id; });
-		cols.push({ titulo: "Sin planificar", sub: sinPlan.length + " ramos", tipo: "pendiente", ramos: sinPlan });
+		cols.push({ n: null, titulo: "Sin planificar", sub: sinPlan.length + " ramos", tipo: "pendiente", ramos: sinPlan });
 	}
 	return cols;
 }
@@ -168,7 +171,6 @@ function validarPlan() {
 		if (aviso) problemas++;
 		r.setAviso(aviso && (enVistaPlan || p > 0));
 		r.setPlanLabel(!enVistaPlan && p !== null && p > 0 ? etiquetaPeriodo(p) : "");
-		if (enVistaPlan) r.quitarVelo();
 	});
 	return problemas;
 }
@@ -183,7 +185,7 @@ function resumenPlan() {
 	var problemas = validarPlan();
 	var partes = [];
 	if (!sinPlan && ultimo >= 0) {
-		partes.push("Terminas en " + etiquetaPeriodo(ultimo) + " · " + (ultimo + 1) + " semestre" + (ultimo ? "s" : "") + " más contando el actual");
+		partes.push("Terminas en " + etiquetaPeriodo(ultimo) + (ultimo ? ": te queda" + (ultimo > 1 ? "n " : " ") + ultimo + " semestre" + (ultimo > 1 ? "s" : "") + " después de " + etiquetaPeriodo(0) : ""));
 	} else if (sinPlan) {
 		partes.push(sinPlan + " ramo" + (sinPlan > 1 ? "s" : "") + " sin planificar");
 	}
@@ -194,18 +196,46 @@ function resumenPlan() {
 
 /* ---------- menú para elegir semestre ---------- */
 
+var ramoDelPopover = null;
+
 function cerrarPopover() {
-	d3.select("#popover").classed("abierto", false);
+	var pop = document.getElementById("popover");
+	var nodo = pop.contains(document.activeElement) && ramoDelPopover && ramoDelPopover.nodo();
+	pop.classList.remove("abierto");
+	ramoDelPopover = null;
+	if (nodo) nodo.focus({ preventScroll: true });
 }
 
-function abrirPopover(r, evento) {
+// Aprueba un ramo junto con todo lo que pide
+function aprobarConRequisitos(r) {
+	requisitosDe(r).forEach(function(q) { if (!q.isApproved()) aprobarConRequisitos(q); });
+	if (!r.isApproved()) r.approveRamo(true);
+}
+
+function abrirPopover(r) {
 	var pop = d3.select("#popover").html("");
+	ramoDelPopover = r;
 	var actual = periodoDe(r.sigla);
 	var cabecera = pop.append("div").attr("class", "pop-cabecera");
 	cabecera.append("div").attr("class", "pop-sigla").text(r.sigla + " · " + r.creditos + " cr");
 	cabecera.append("div").attr("class", "pop-nombre").text(r.nombre);
 
 	var ok = cumplePrer(r, hechosAntesDe(1));
+	var faltan = r.isApproved() || r.isCursando() ? [] : r.faltantes();
+	if (faltan.length) pop.append("p").attr("class", "pop-falta").text("Te falta " + faltan.join(", ") + ".");
+	var hechos = siglasAprobadas(), dl = pop.append("dl").attr("class", "pop-datos");
+	function dato(titulo, ramos, conMarca) {
+		if (!ramos.length) return;
+		dl.append("dt").text(titulo);
+		var dd = dl.append("dd");
+		ramos.forEach(function(q) {
+			var tiene = hechos.has(q.sigla);
+			dd.append("span").attr("class", conMarca && tiene ? "tiene" : null).text((conMarca ? (tiene ? "✓ " : "○ ") : "") + q.nombre + (conMarca && q.isCursando() ? " (cursando)" : ""));
+		});
+	}
+	dato("Pide", requisitosDe(r), true);
+	dato("Se puede tomar junto con", r.coreq.map(resolverPrer).filter(Boolean), true);
+	dato("Abre", ramosQueAbre(r.sigla), false);
 	pop.append("div").attr("class", "pop-titulo").text("¿Cuándo lo tomas?");
 	var grid = pop.append("div").attr("class", "pop-grid");
 	var ultimo = 1;
@@ -227,8 +257,22 @@ function abrirPopover(r, evento) {
 		.on("click", function() { asignarPeriodo(r, 0); });
 	acciones.append("button").attr("type", "button")
 		.attr("class", "vidrio-btn" + (actual === -1 ? " activo" : ""))
-		.text("Aprobado")
+		.text(faltan.length ? "Aprobado igual" : "Aprobado")
 		.on("click", function() { asignarPeriodo(r, -1); });
+	if (faltan.length && requisitosDe(r).length) {
+		acciones.append("button").attr("type", "button").attr("class", "vidrio-btn")
+			.text("Aprobado, con sus requisitos")
+			.on("click", function() {
+				conDeshacer(function() {
+					var n = APPROVED.length;
+					cerrarPopover();
+					aprobarConRequisitos(r);
+					actualizar();
+					if (estado.vista === "plan") dibujarMalla();
+					return "Marcamos " + (APPROVED.length - n) + " ramos como aprobados.";
+				});
+			});
+	}
 	if (actual !== null) {
 		acciones.append("button").attr("type", "button")
 			.attr("class", "vidrio-btn peligro")
@@ -253,17 +297,27 @@ function abrirPopover(r, evento) {
 	var nodo = pop.node();
 	pop.classed("abierto", true);
 	var ancho = nodo.offsetWidth, alto = nodo.offsetHeight;
-	var x = (evento && evento.clientX) || window.innerWidth / 2;
-	var y = (evento && evento.clientY) || window.innerHeight / 2;
+	var marco = r.nodo().getBoundingClientRect();
+	var x = marco.left + marco.width / 2, y = marco.bottom - 6;
 	var left = Math.min(Math.max(12, x - ancho / 2), window.innerWidth - ancho - 12);
 	var top = y + 14;
-	if (top + alto > window.innerHeight - 12) top = Math.max(12, y - alto - 14);
+	if (top + alto > window.innerHeight - 12) top = Math.max(12, marco.top - alto - 8);
 	// posición absoluta en la página: el menú no se mueve ni se cierra al hacer scroll
 	pop.style("left", (left + window.scrollX) + "px").style("top", (top + window.scrollY) + "px");
+	pop.attr("aria-label", r.nombre);
+	nodo.focus({ preventScroll: true });
 }
 
 function asignarPeriodo(r, n) {
 	cerrarPopover();
+	conDeshacer(function() {
+		moverRamo(r, n);
+		var texto = n === null ? "sin planificar" : n === -1 ? "aprobado" : n === 0 ? "cursando ahora" : "para " + etiquetaPeriodo(n);
+		return r.nombre + ": " + texto + ".";
+	});
+}
+
+function moverRamo(r, n) {
 	delete estado.plan[r.sigla];
 	if (r.isApproved() && n !== -1) r.approveRamo(true);
 	if (r.isCursando() && n !== 0) r.setCursando(false, true);

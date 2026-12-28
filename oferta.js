@@ -13,6 +13,8 @@
 const OFERTA = {
  periodo: "2027-1",
  inscripcion: "4 al 18 de enero de 2027",
+ // Cambiar a true cuando Buscacursos publique los OFG del semestre
+ ofgPublicados: false,
  // Horario oficial de los módulos UC
  modulos: { 1: ["8:20", "9:30"], 2: ["9:40", "10:50"], 3: ["11:00", "12:10"], 4: ["12:20", "13:30"], 5: ["14:50", "16:00"], 6: ["16:10", "17:20"], 7: ["17:30", "18:40"], 8: ["18:50", "20:00"], 9: ["20:10", "21:20"] },
  // Calendario Académico 1-2027: [desde, hasta, texto]
