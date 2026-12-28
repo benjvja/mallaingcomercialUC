@@ -29,6 +29,8 @@ var ABREVIATURAS = [
 	[/^Comportamiento Organizacional$/, "Comp. Organiz."],
 	[/^Dirección de Empresas y Estrategia$/, "Dir. Empresas"],
 	[/^Dirección de Personas$/, "Personas"],
+	[/^Teoría Financiera$/, "T. Financiera"],
+	[/^Ética, Economía y Empresa$/, "Ética"],
 	[/^Empresa y Legislación$/, "Legislación"],
 	[/^Microeconometría Aplicada$/, "Microeconometría"],
 	[/^Dirección Financiera$/, "Dir. Financiera"],

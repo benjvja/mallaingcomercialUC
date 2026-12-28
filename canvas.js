@@ -338,9 +338,15 @@ function dibujarColumnas(columnas) {
 	// Al pasar por un ramo se ven sus requisitos y lo que abre
 	var conMouse = matchMedia("(hover: hover)").matches;
 	tablero.selectAll(".ramo")
-		.on("mouseenter", function() { if (conMouse) mostrarLineas(this.dataset.sigla); })
+		.on("mouseenter", function() {
+			if (!conMouse || ramoDelPopover) return;
+			// una pausa corta: al cruzar la malla con el mouse no parpadea
+			var sigla = this.dataset.sigla;
+			clearTimeout(relojLineas);
+			relojLineas = setTimeout(function() { mostrarLineas(sigla); }, 110);
+		})
 		.on("focus", function() { if (this.matches(":focus-visible")) mostrarLineas(this.dataset.sigla); })
-		.on("mouseleave blur", ocultarLineas);
+		.on("mouseleave blur", function() { if (!ramoDelPopover) ocultarLineas(); });
 }
 
 // Arrastrar un ramo a otro semestre de "Mi plan"
@@ -398,32 +404,73 @@ function requisitosDe(r) {
 	return lista.filter(function(x, i) { return x && lista.indexOf(x) === i; });
 }
 
+// Las líneas van por los pasillos entre bloques, con esquinas redondeadas, para no tapar los nombres
+var PASILLO_X = 7, PASILLO_Y = 5, CURVA = 7;
+var relojLineas = 0;
+
+// Une puntos con tramos rectos y redondea cada esquina
+function trazoRedondeado(puntos) {
+	var p = puntos.filter(function(q, i) { return !i || q[0] !== puntos[i - 1][0] || q[1] !== puntos[i - 1][1]; });
+	function hacia(a, b, d) {
+		var largo = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]); // los tramos son horizontales o verticales
+		return [a[0] + (b[0] - a[0]) * d / largo, a[1] + (b[1] - a[1]) * d / largo];
+	}
+	function largo(a, b) { return Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]); }
+	var d = "M" + p[0];
+	for (var i = 1; i < p.length - 1; i++) {
+		var r = Math.min(CURVA, largo(p[i - 1], p[i]) / 2, largo(p[i], p[i + 1]) / 2);
+		d += " L" + hacia(p[i], p[i - 1], r) + " Q" + p[i] + " " + hacia(p[i], p[i + 1], r);
+	}
+	return d + " L" + p[p.length - 1];
+}
+
 function mostrarLineas(sigla) {
 	var r = all_ramos[sigla], tablero = document.querySelector(".tablero");
-	if (!r || !tablero) return;
 	ocultarLineas();
-	var svg = d3.select(tablero).select(".lineas"), marco = tablero.getBoundingClientRect();
-	function curva(a, b, clase) {
-		if (!a.nodo() || !b.nodo()) return;
-		var p = a.nodo().getBoundingClientRect(), q = b.nodo().getBoundingClientRect();
-		var x0 = p.right - marco.left, y0 = p.top + p.height / 2 - marco.top;
-		var x1 = q.left - marco.left, y1 = q.top + q.height / 2 - marco.top;
-		var dx = Math.max(18, Math.abs(x1 - x0) / 2);
-		svg.append("path").attr("class", clase)
-			.attr("d", "M" + x0 + "," + y0 + " C" + (x0 + dx) + "," + y0 + " " + (x1 - dx) + "," + y1 + " " + x1 + "," + y1);
+	if (!r || !tablero || !r.nodo()) return;
+	var svg = d3.select(tablero).select(".lineas");
+	var halos = svg.append("g").attr("class", "halos"), trazos = svg.append("g");
+	function caja(x) {
+		var n = x.nodo();
+		return { izq: n.offsetLeft, der: n.offsetLeft + n.offsetWidth, arriba: n.offsetTop, abajo: n.offsetTop + n.offsetHeight,
+			medio: Math.round(n.offsetTop + n.offsetHeight / 2) };
 	}
+	function unir(a, b, clase, corrido) {
+		if (a === b || !a.nodo() || !b.nodo()) return false;
+		var p = caja(a), q = caja(b), sale = p.der + PASILLO_X, entra = q.izq - PASILLO_X;
+		var puntos = [[p.der, p.medio], [sale, p.medio]];
+		if (Math.abs(entra - sale) > PASILLO_X) {
+			// columnas separadas: cruza por el pasillo horizontal junto al ramo de llegada
+			var y = (p.medio > q.medio ? q.abajo + PASILLO_Y + 4 : q.arriba - PASILLO_Y) + corrido;
+			puntos.push([sale, y], [entra, y]);
+			puntos.push([entra, q.medio]);
+		} else {
+			puntos.push([sale, q.medio]);
+		}
+		puntos.push([q.izq, q.medio]);
+		var d = trazoRedondeado(puntos);
+		halos.append("path").attr("d", d);
+		trazos.append("path").attr("class", "trazo " + clase).attr("pathLength", 1).attr("d", d);
+		trazos.append("circle").attr("class", "punta " + clase).attr("cx", p.der).attr("cy", p.medio).attr("r", 3.5);
+		trazos.append("circle").attr("class", "punta llegada " + clase).attr("cx", q.izq).attr("cy", q.medio).attr("r", 3.5);
+		return true;
+	}
+	var hay = false;
 	requisitosDe(r).forEach(function(q) {
-		curva(q, r, "linea-req");
-		d3.select(q.nodo()).classed("es-req", true);
+		if (unir(q, r, "linea-req", -1)) { hay = true; q.nodo().classList.add("es-req"); }
 	});
 	ramosQueAbre(sigla).forEach(function(q) {
-		curva(r, q, "linea-abre");
-		d3.select(q.nodo()).classed("es-abre", true);
+		if (unir(r, q, "linea-abre", 1)) { hay = true; q.nodo().classList.add("es-abre"); }
 	});
+	if (!hay) return;
+	r.nodo().classList.add("es-foco");
+	tablero.classList.add("con-lineas");
 }
 function ocultarLineas() {
-	d3.selectAll(".lineas path").remove();
-	d3.selectAll(".ramo").classed("es-req", false).classed("es-abre", false);
+	clearTimeout(relojLineas);
+	d3.selectAll(".lineas > *").remove();
+	d3.selectAll(".tablero").classed("con-lineas", false);
+	d3.selectAll(".ramo").classed("es-req", false).classed("es-abre", false).classed("es-foco", false);
 }
 
 // Lleva a un ramo de la malla y lo destaca (desde el modelo 3D)

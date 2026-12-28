@@ -202,6 +202,7 @@ function cerrarPopover() {
 	var pop = document.getElementById("popover");
 	var nodo = pop.contains(document.activeElement) && ramoDelPopover && ramoDelPopover.nodo();
 	pop.classList.remove("abierto");
+	if (ramoDelPopover) ocultarLineas();
 	ramoDelPopover = null;
 	if (nodo) nodo.focus({ preventScroll: true });
 }
@@ -305,6 +306,7 @@ function abrirPopover(r) {
 	// posición absoluta en la página: el menú no se mueve ni se cierra al hacer scroll
 	pop.style("left", (left + window.scrollX) + "px").style("top", (top + window.scrollY) + "px");
 	pop.attr("aria-label", r.nombre);
+	mostrarLineas(r.sigla);
 	nodo.focus({ preventScroll: true });
 }
 
