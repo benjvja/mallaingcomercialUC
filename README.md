@@ -1,1 +1,3 @@
-##para la comunidad uc con mucho carino yo y claudio
+## Hecho con mucho cariño para la comunidad UC
+
+Benjamín Núñez

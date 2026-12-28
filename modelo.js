@@ -46,7 +46,7 @@ var modelo = (function() {
 		if (b.estado === "aprobado") return [mezcla(c, [255, 255, 255], 0.22), mezcla(c, [20, 28, 50], 0.12)];
 		if (b.estado === "cursando") return [mezcla(c, [255, 255, 255], 0.55), mezcla(c, [255, 255, 255], 0.12)];
 		if (b.estado === "disponible") return [[255, 255, 255], mezcla(c, [255, 255, 255], 0.5)];
-		return [[219, 224, 234], [196, 203, 217]];
+		return [[229, 232, 239], [212, 217, 227]];
 	}
 
 	function encajar() {
@@ -72,19 +72,19 @@ var modelo = (function() {
 		var ax = semestres * PASO / 2 + 0.2, az = filas * FONDO / 2 + 0.2;
 		// sombra y base
 		ctx.save();
-		ctx.shadowColor = "rgba(30, 45, 90, 0.28)";
+		ctx.shadowColor = "rgba(50, 60, 95, 0.18)";
 		ctx.shadowBlur = 22 * (window.devicePixelRatio || 1);
 		ctx.shadowOffsetY = 12 * (window.devicePixelRatio || 1);
-		cara([punto(-ax, -0.3, -az), punto(ax, -0.3, -az), punto(ax, -0.3, az), punto(-ax, -0.3, az)], "#c3cbdb");
+		cara([punto(-ax, -0.3, -az), punto(ax, -0.3, -az), punto(ax, -0.3, az), punto(-ax, -0.3, az)], "#dde1ea");
 		ctx.restore();
-		caja(-ax, ax, -az, az, -0.3, 0, [238, 241, 248], [201, 208, 222]);
+		caja(-ax, ax, -az, az, -0.3, 0, [246, 247, 250], [221, 225, 234]);
 
 		poligonos = [];
 		bloques.slice().sort(function(a, b) {
 			return (a.x * sinG + a.z * cosG) - (b.x * sinG + b.z * cosG);
 		}).forEach(function(b) {
 			var m = LADO / 2, c = colores(b), y = Math.max(b.alto, 0.02);
-			var sup = b === encima ? mezcla(c[0], [10, 122, 255], 0.35) : c[0];
+			var sup = b === encima ? mezcla(c[0], [62, 111, 200], 0.35) : c[0];
 			// sombra que el bloque deja sobre la base
 			cara([punto(b.x - m, 0, b.z - m), punto(b.x + m + y * 0.35, 0, b.z - m + y * 0.12),
 				punto(b.x + m + y * 0.35, 0, b.z + m + y * 0.12), punto(b.x - m, 0, b.z + m)], "rgba(40, 55, 100, 0.13)");

@@ -130,15 +130,15 @@ const datasets = {
 
 // [color de acento, descripción en la leyenda]. Las tarjetas usan el color como franja y tinte suave.
 const SECTORES = {
-  ECON:  ["#0a7aff", "Economía"],
-  ADMIN: ["#e0a100", "Administración"],
-  OTRAS: ["#ff6b3d", "Otras disciplinas"],
-  FAC:   ["#28a745", "Cursos de la Facultad"],
-  FG:    ["#2bb3c9", "Formación General"],
-  OPM:   ["#a259e6", "Optativo de Prof. ó Minor"],
-  OPT:   ["#8e8e93", "Optativo de la Mención"],
-  REQ:   ["#b4b4bb", "Otros requisitos"],
-  MINOR: ["#ff9500", "Curso de Minor elegido"]
+  ECON:  ["#6f9bd8", "Economía"],
+  ADMIN: ["#dcb55f", "Administración"],
+  OTRAS: ["#e0957c", "Otras disciplinas"],
+  FAC:   ["#83b48b", "Cursos de la Facultad"],
+  FG:    ["#74b6b8", "Formación General"],
+  OPM:   ["#a394d6", "Optativo de Prof. ó Minor"],
+  OPT:   ["#9aa2b1", "Optativo de la Mención"],
+  REQ:   ["#b9bfca", "Otros requisitos"],
+  MINOR: ["#d58fae", "Curso de Minor elegido"]
 };
 
 const colorSets = { ICOMA: SECTORES, ICOME: SECTORES };

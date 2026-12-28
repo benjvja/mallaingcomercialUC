@@ -10,7 +10,7 @@ var DIAS = ["L", "M", "W", "J", "V", "S"];
 var DIAS_LARGO = { L: "Lunes", M: "Martes", W: "Miércoles", J: "Jueves", V: "Viernes", S: "Sábado" };
 var DIAS_CORTO = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 var MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio"];
-var COLORES_HORARIO = ["#0a7aff", "#e0a100", "#28a745", "#a259e6", "#ff6b3d", "#2bb3c9", "#d6409f", "#7a6a58"];
+var COLORES_HORARIO = ["#6f9bd8", "#dcb55f", "#83b48b", "#a394d6", "#e0957c", "#74b6b8", "#d58fae", "#a39382"];
 var NOMBRE_CORTO_MINOR = { INN: "Innovación", MAF: "Macro y Finanzas", PP: "Políticas Públicas", PYS: "Persona y Sociedad", SUS: "Sustentabilidad" };
 
 var horario = { elegidos: [], otros: [] }; // se lee del navegador en iniciarHorario()
