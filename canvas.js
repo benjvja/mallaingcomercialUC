@@ -27,6 +27,10 @@ function leerJSON(key, porDefecto) {
 	try { return JSON.parse(storageGet(key)) || porDefecto; } catch (e) { return porDefecto; }
 }
 
+function vistaValida(v) {
+	return v === "plan" || v === "horario" ? v : "oficial";
+}
+
 var estado = {
 	mencion: storageGet("malla_mencion") || "ICOMA",
 	minor: storageGet("malla_minor") || "",
@@ -38,8 +42,9 @@ var estado = {
 	cursando: new Set((storageGet("malla_cursando") || "").split(",").filter(Boolean)),
 	// plan de semestres futuros: { SIGLA: 1 (próximo semestre), 2, ... }
 	plan: leerJSON("malla_plan", {}),
-	// "oficial" (malla por semestre curricular) o "plan" (mi plan por semestre calendario)
-	vista: storageGet("malla_vista") === "plan" ? "plan" : "oficial",
+	// "oficial" (malla por semestre curricular), "plan" (mi plan por semestre calendario)
+	// u "horario" (tomar ramos del semestre que viene)
+	vista: vistaValida(storageGet("malla_vista")),
 	periodoActual: storageGet("malla_periodo") || periodoPorDefecto(),
 	maxCreditos: parseInt(storageGet("malla_max_cr"), 10) || 50
 };
@@ -315,6 +320,7 @@ function actualizar() {
 	actualizarResumen();
 	guardarEstado();
 	dibujarPanelMinor();
+	dibujarHorario();
 }
 
 // Tarjetas de avance de arriba
@@ -410,6 +416,7 @@ function actualizarControles() {
 		.classed("activo", function() { return this.dataset.vista === estado.vista; })
 		.attr("aria-pressed", function() { return this.dataset.vista === estado.vista; });
 	d3.select("body").classed("en-plan", estado.vista === "plan");
+	d3.select("body").classed("en-horario", estado.vista === "horario");
 }
 
 function iniciarControles() {
@@ -422,6 +429,7 @@ function iniciarControles() {
 	d3.selectAll(".mencion-btn").on("click", function() { elegirMencion(this.dataset.m); });
 	d3.select("#buscar-curso").on("input", dibujarPanelMinor);
 	d3.select("#solo-disponibles").on("change", dibujarPanelMinor);
+	d3.select("#solo-dictan").on("change", dibujarPanelMinor);
 	d3.selectAll(".modo-btn").on("click", function() { elegirModo(this.dataset.modo); });
 	d3.select("#btn-resaltar").on("click", alternarResaltar)
 		.classed("activo", resaltarDisponibles).attr("aria-pressed", resaltarDisponibles);
@@ -456,7 +464,7 @@ function iniciarControles() {
 }
 
 function elegirVista(v) {
-	estado.vista = v === "plan" ? "plan" : "oficial";
+	estado.vista = vistaValida(v);
 	actualizarControles();
 	dibujarMalla();
 }
@@ -536,6 +544,7 @@ function dibujarPanelMinor() {
 	// Lista de cursos
 	var filtro = (document.getElementById("buscar-curso").value || "").trim().toLowerCase();
 	var soloDisponibles = document.getElementById("solo-disponibles").checked;
+	var soloDictan = document.getElementById("solo-dictan").checked;
 	var lista = d3.select("#minor-cursos");
 	var scroll = lista.node().scrollTop;
 	lista.html("");
@@ -550,6 +559,8 @@ function dibujarPanelMinor() {
 		var bloqueo = motivoBloqueo(c, elegidos);
 		if (filtro && (c.s + " " + c.n).toLowerCase().indexOf(filtro) === -1) return;
 		if (soloDisponibles && !elegido && (!cumple || bloqueo)) return;
+		var oferta = OFERTA.cursos[c.s];
+		if (soloDictan && !elegido && !oferta) return;
 		mostrados++;
 
 		var fila = lista.append("label").attr("class", "curso" + (elegido ? " elegido" : "") + (bloqueo ? " bloqueado" : ""));
@@ -567,14 +578,38 @@ function dibujarPanelMinor() {
 		if (aprobados.has(c.s)) meta.append("span").attr("class", "tag tag-ok").text("Aprobado");
 		else meta.append("span").attr("class", "tag " + (cumple ? "tag-ok" : "tag-falta"))
 			.text(cumple ? "Puedes tomarlo" : "Te faltan requisitos");
+		meta.append("span").attr("class", "tag " + (oferta ? "tag-dicta" : ""))
+			.text(oferta ? "Se dicta " + OFERTA.periodo
+				// el Material Docente no trae los cursos de otras facultades (por ejemplo, Gobierno)
+				: /^EA/.test(c.s) ? "No se dicta " + OFERTA.periodo : "Revisa si se dicta en Buscacursos");
 		var req = info.append("div").attr("class", "curso-req");
 		req.append("span").text("Requisitos: ");
 		req.node().appendChild(textoRequisito(c, aprobados));
+		if (oferta) dibujarOfertaDeMinor(info, c.s, oferta);
 		if (bloqueo) info.append("div").attr("class", "curso-nota").text(bloqueo);
 		else if (c.nota) info.append("div").attr("class", "curso-nota").text(c.nota);
 	});
 	if (!mostrados) lista.append("p").attr("class", "vacio").text("No hay cursos que coincidan con el filtro.");
 	lista.node().scrollTop = scroll;
+}
+
+// Secciones, fechas y botón para llevar un curso del minor al horario del semestre
+function dibujarOfertaDeMinor(info, sigla, oferta) {
+	oferta.s.forEach(function(sec) {
+		var evs = evaluacionesDe(sec).map(function(ev) { return ev.tipo + " " + fechaTexto(ev.fecha); });
+		var div = info.append("div").attr("class", "curso-req curso-seccion");
+		div.append("strong").text("Sec. " + sec.n + " · " + (bloquesTexto(sec.h) || "horario por fijar"));
+		div.append("span").text((sec.a.length ? " · ay. " + bloquesTexto(sec.a) : "") + (sec.p ? " · " + sec.p : "") +
+			(sec.i ? " · en inglés" : "") + (evs.length ? ". " + evs.join(", ") : ". Fechas por fijar"));
+	});
+	var ya = estaElegido(sigla);
+	info.append("button").attr("type", "button").attr("class", "vidrio-btn btn-chico")
+		.text(ya ? "Quitar de mi horario" : "Agregar a mi horario")
+		.on("click", function() {
+			d3.event.preventDefault(); // la fila es un label: no marcar la casilla
+			if (ya) quitarDelHorario(sigla); else agregarAlHorario(sigla);
+			dibujarPanelMinor();
+		});
 }
 
 function alternarCurso(sigla, agregar) {
@@ -653,4 +688,5 @@ function cerrarBienvenida() {
 if (storageGet("bienvenidaVista")) d3.select("#bienvenida").remove();
 
 iniciarControles();
+iniciarHorario();
 dibujarMalla();

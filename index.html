@@ -469,6 +469,156 @@
 			.barra-plan { padding: 12px; }
 			.barra-plan .control, .barra-plan .segmentado, .barra-plan select { width: 100%; }
 		}
+		/* ----- tomar ramos ----- */
+		#vista-horario { display: none; }
+		body.en-horario #vista-horario { display: block; }
+		body.en-horario .solo-malla, body.en-horario #panel-minor { display: none !important; }
+		/* la malla sigue existiendo (se usa para revisar requisitos), pero no se ve */
+		body.en-horario .malla-panel { position: absolute; left: 0; visibility: hidden; height: 0; width: 100%; padding: 0; margin: 0; overflow: hidden; }
+		body.en-horario .barra-plan .control { display: flex; }
+		#vista-horario h2 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+		.horario-barra { margin-top: 14px; padding: 14px 20px; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+		.horario-titulo { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+		#horario-exceso { font-size: 13px; font-weight: 600; color: #c0392b; }
+		.chip-mal { background: rgba(229, 72, 59, 0.13); color: #b5301f; }
+		.chip-aviso { background: rgba(224, 161, 0, 0.17); color: #7d5a00; }
+		.horario-columnas { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 14px; margin-top: 14px; align-items: start; }
+		.horario-principal { display: grid; gap: 14px; min-width: 0; }
+		.oferta, .panel { padding: 20px; }
+		#vista-horario > .panel { margin-top: 14px; }
+		.oferta .nota-panel { margin: 6px 0 14px; }
+		.oferta .segmentado { display: flex; margin-bottom: 12px; }
+		.oferta .segmentado button { flex: 1; padding: 8px 6px; }
+		.oferta .filtros input[type=search] { flex-basis: 100%; }
+		#oferta-lista { display: grid; gap: 8px; max-height: 640px; overflow-y: auto; padding: 2px; }
+		.oferta-fila {
+			display: flex;
+			gap: 10px;
+			align-items: center;
+			padding: 12px 14px;
+			border-radius: 16px;
+			background: rgba(255, 255, 255, 0.62);
+			border: 1px solid rgba(255, 255, 255, 0.85);
+		}
+		.oferta-fila.elegido { background: rgba(10, 122, 255, 0.08); border-color: rgba(10, 122, 255, 0.3); }
+		.oferta-fila .curso-titulo { font-size: 14px; }
+		.oferta-fila .vidrio-btn, .btn-chico { padding: 7px 13px; font-size: 13px; }
+		.btn-chico { margin-top: 9px; }
+		.tag-aviso { background: rgba(224, 161, 0, 0.17); color: #7d5a00; }
+		.tag-plan { background: rgba(124, 77, 255, 0.13); color: #5b34c9; }
+		.tag-dicta { background: rgba(10, 122, 255, 0.12); color: #0a5cc0; }
+		.curso-seccion { margin-top: 5px; }
+		.curso-seccion strong { color: var(--tinta); font-weight: 600; }
+		.otro-ramo { margin-top: 14px; font-size: 14px; }
+		.otro-ramo summary { cursor: pointer; font-weight: 600; padding: 6px 4px; }
+		#form-otro { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+		#form-otro label { font-size: 12px; font-weight: 600; color: var(--tinta-2); min-width: 0; }
+		#form-otro input {
+			display: block;
+			width: 100%;
+			margin-top: 5px;
+			font: inherit;
+			font-size: 14px;
+			font-weight: 500;
+			color: var(--tinta);
+			padding: 9px 12px;
+			border-radius: 12px;
+			border: 1px solid rgba(255, 255, 255, 0.85);
+			background: rgba(118, 118, 128, 0.1);
+		}
+		#otro-error { grid-column: 1 / -1; margin: 0; font-size: 13px; color: #c0392b; }
+		#otro-error:empty { display: none; }
+		#form-otro button { justify-self: start; }
+		#horario-vacio { padding: 22px; font-size: 14.5px; line-height: 1.55; color: var(--tinta-2); }
+		#horario-vacio strong { display: block; color: var(--tinta); font-size: 17px; margin-bottom: 4px; }
+
+		#topes { padding: 18px 20px; display: grid; gap: 14px; font-size: 14px; line-height: 1.5; }
+		#topes h3 { margin: 0 0 4px; font-size: 14px; }
+		#topes summary { cursor: pointer; }
+		#topes summary h3 { display: inline; }
+		#topes ul { margin: 0; padding-left: 18px; }
+		.tope-grave h3, .tope-grave li::marker { color: #b5301f; }
+		.tope-grave li { font-weight: 600; }
+		.tope-leve h3, .tope-leve li::marker { color: #7d5a00; }
+
+		#semana { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 4px; margin-top: 10px; }
+		#semana th { font-size: 12.5px; font-weight: 600; color: var(--tinta-2); padding: 2px; }
+		#semana .col-mod { width: 46px; text-align: left; }
+		#semana tbody th strong { display: block; color: var(--tinta); font-size: 14px; }
+		#semana tbody th span { font-weight: 500; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+		#semana td { padding: 0; height: 52px; border-radius: 11px; background: rgba(118, 118, 128, 0.07); }
+		#semana .almuerzo td { height: 20px; background: none; text-align: center; font-size: 11.5px; color: var(--tinta-2); }
+		.dia-corto { display: none; }
+		.celda { display: flex; gap: 2px; height: 100%; min-height: 52px; }
+		.bloque {
+			flex: 1;
+			min-width: 0;
+			padding: 6px 8px;
+			border-radius: 11px;
+			overflow: hidden;
+			font-size: 11.5px;
+			line-height: 1.25;
+			color: var(--tinta);
+			background: color-mix(in srgb, var(--c) 24%, white);
+		}
+		.bloque strong { display: block; font-size: 12px; overflow-wrap: anywhere; }
+		.bloque span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+		.bloque.ayudantia { background: color-mix(in srgb, var(--c) 9%, white); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 45%, white); }
+		#semana td.con-tope { box-shadow: 0 0 0 2.5px var(--rojo); }
+
+		#horario-elegidos { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; margin-top: 12px; }
+		.elegido-ramo { padding: 13px 14px; border-radius: 16px; background: color-mix(in srgb, var(--c) 9%, white); min-width: 0; }
+		.elegido-cab { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+		.elegido-ramo select { width: 100%; margin: 9px 0; font-size: 13px; padding: 8px 34px 8px 13px; text-overflow: ellipsis; }
+		.btn-quitar { font: inherit; font-size: 20px; line-height: 1; width: 30px; height: 30px; flex: none; border: 0; border-radius: 50%; background: rgba(118, 118, 128, 0.12); color: var(--tinta-2); cursor: pointer; }
+		.btn-quitar:hover { color: var(--rojo); }
+
+		#calendario { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 18px 22px; margin-top: 12px; }
+		.mes h3 { margin: 0 0 8px; font-size: 15px; }
+		.mes-grilla { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; }
+		.mes-dia { font-size: 11.5px; font-weight: 600; color: var(--tinta-2); text-align: center; padding-bottom: 2px; }
+		.dia { min-height: 50px; padding: 4px; border-radius: 9px; background: rgba(255, 255, 255, 0.6); min-width: 0; }
+		.dia.fuera { background: none; }
+		.dia.especial { background: rgba(118, 118, 128, 0.15); }
+		.dia-num { font-size: 11.5px; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+		.dia.alerta-grave { box-shadow: 0 0 0 2.5px var(--rojo); }
+		.dia.alerta-leve { box-shadow: 0 0 0 2px #e0a100; }
+		.evento { font-size: 10px; font-weight: 700; padding: 2px 3px; margin-top: 2px; border-radius: 5px; background: color-mix(in srgb, var(--c) 28%, white); overflow: hidden; white-space: nowrap; }
+		.evento.examen { background: color-mix(in srgb, var(--c) 72%, black); color: #fff; }
+		.mes-notas { font-size: 12px; color: var(--tinta-2); line-height: 1.45; margin: 8px 0 0; }
+		#agenda { list-style: none; margin: 22px 0 0; padding: 0; columns: 2 380px; column-gap: 28px; font-size: 14px; }
+		#agenda li { display: flex; gap: 12px; align-items: baseline; padding: 8px 2px; border-bottom: 1px solid rgba(0, 0, 0, 0.07); break-inside: avoid; }
+		.agenda-fecha { flex: 0 0 82px; font-weight: 600; font-variant-numeric: tabular-nums; }
+		.agenda-texto { flex: 1; min-width: 0; }
+		.agenda-texto::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 3px; background: var(--c); margin-right: 8px; }
+		#agenda .vacio::before { content: none; }
+		.agenda-hora { color: var(--tinta-2); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+		#agenda .alerta-grave .agenda-fecha { color: #b5301f; }
+		#agenda .alerta-leve .agenda-fecha { color: #7d5a00; }
+		.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+		@media (max-width: 1100px) {
+			.horario-columnas { grid-template-columns: minmax(0, 1fr); }
+			#oferta-lista { max-height: 420px; }
+		}
+		@media (max-width: 600px) {
+			.solo-ancho { display: none; }
+			.barra-plan .segmentado button { padding: 8px 6px; font-size: 13px; }
+			.oferta, .panel { padding: 14px; }
+			#semana { border-spacing: 2px; }
+			#semana .col-mod { width: 34px; }
+			#semana tbody th span { font-size: 10px; }
+			.dia-largo, .bloque span { display: none; }
+			.dia-corto { display: inline; }
+			.bloque { padding: 5px 3px; }
+			.bloque strong { font-size: 10px; }
+			#calendario { grid-template-columns: minmax(0, 1fr); }
+			.dia { padding: 3px 2px; }
+			.evento { font-size: 9px; padding: 2px; letter-spacing: -0.02em; }
+			#horario-elegidos { grid-template-columns: minmax(0, 1fr); }
+			.agenda-fecha { flex-basis: 74px; }
+			.agenda-hora { max-width: 74px; }
+		}
+
 		@media (prefers-reduced-motion: reduce) {
 			* { transition: none !important; }
 		}
@@ -522,8 +672,8 @@
 				<label class="control-label" for="minor-select">Minor u optativos · semestres VI a VIII</label>
 				<select id="minor-select"></select>
 			</div>
-			<div class="separador" aria-hidden="true"></div>
-			<div class="control">
+			<div class="separador solo-malla" aria-hidden="true"></div>
+			<div class="control solo-malla">
 				<span class="control-label">Al tocar un ramo</span>
 				<div class="segmentado" role="group" aria-label="Modo de click">
 					<button type="button" class="modo-btn" data-modo="aprobar"><span class="punto punto-aprobar"></span>Aprobado</button>
@@ -531,7 +681,7 @@
 					<button type="button" class="modo-btn" data-modo="planificar"><span class="punto punto-planificar"></span>Planificar</button>
 				</div>
 			</div>
-			<div class="botones">
+			<div class="botones solo-malla">
 				<select id="avance-rapido" aria-label="Avance rápido"></select>
 				<button type="button" id="btn-resaltar" class="vidrio-btn">Resaltar disponibles</button>
 				<button type="button" class="vidrio-btn" onclick="limpiarCursando()">Quitar cursando</button>
@@ -544,25 +694,26 @@
 				<span class="control-label">Vista</span>
 				<div class="segmentado" role="group" aria-label="Vista">
 					<button type="button" class="vista-btn" data-vista="oficial">Malla oficial</button>
-					<button type="button" class="vista-btn" data-vista="plan">Mi plan por semestre</button>
+					<button type="button" class="vista-btn" data-vista="plan">Mi plan<span class="solo-ancho"> por semestre</span></button>
+					<button type="button" class="vista-btn" data-vista="horario">Tomar ramos <span class="periodo-oferta"></span></button>
 				</div>
 			</div>
 			<div class="control">
 				<label class="control-label" for="periodo-actual">Semestre actual</label>
 				<select id="periodo-actual"></select>
 			</div>
-			<div class="control">
+			<div class="control solo-malla">
 				<label class="control-label" for="max-creditos">Carga máxima</label>
 				<select id="max-creditos"></select>
 			</div>
-			<div class="botones">
+			<div class="botones solo-malla">
 				<button type="button" id="btn-autoplan" class="vidrio-btn primario">Planificar automáticamente</button>
 				<button type="button" id="btn-borrar-plan" class="vidrio-btn peligro">Borrar plan</button>
 			</div>
-			<p id="plan-resumen" class="plan-resumen"></p>
+			<p id="plan-resumen" class="plan-resumen solo-malla"></p>
 		</div>
 
-		<div id="bienvenida" class="vidrio">
+		<div id="bienvenida" class="vidrio solo-malla">
 			<span>
 				<strong>Toca un ramo para marcarlo como aprobado</strong> y se irán liberando los que lo piden como requisito.
 				Cambia a <strong>Cursando</strong> para marcar lo que tomas este semestre, o a <strong>Planificar</strong>
@@ -583,6 +734,78 @@
 			<div class="color-description"></div>
 		</div>
 
+		<section id="vista-horario" aria-label="Tomar ramos">
+			<div class="horario-barra vidrio">
+				<div class="horario-titulo">
+					<h2 id="horario-resumen"></h2>
+					<span id="horario-estado" class="chip"></span>
+					<span id="horario-exceso"></span>
+				</div>
+				<div class="botones">
+					<button type="button" id="btn-traer-plan" class="vidrio-btn primario"></button>
+					<button type="button" id="btn-secciones" class="vidrio-btn primario necesita-ramos">Buscar secciones sin topes</button>
+					<button type="button" id="btn-ics" class="vidrio-btn necesita-ramos">Llevar pruebas a mi calendario</button>
+					<button type="button" id="btn-vaciar" class="vidrio-btn peligro necesita-ramos">Vaciar</button>
+				</div>
+			</div>
+
+			<div class="horario-columnas">
+				<div class="oferta vidrio">
+					<h2>Ramos que se dictan en <span class="periodo-oferta"></span></h2>
+					<p class="nota-panel">Inscripción de cursos: <span id="fecha-inscripcion"></span>. Se supone que apruebas lo que estás cursando.</p>
+					<div class="segmentado" role="group" aria-label="Tipo de ramo">
+						<button type="button" class="oferta-btn" data-filtro="malla">Malla</button>
+						<button type="button" class="oferta-btn" data-filtro="minor">Minor</button>
+						<button type="button" class="oferta-btn" data-filtro="optativos">Optativos</button>
+						<button type="button" class="oferta-btn" data-filtro="todos">Todos</button>
+					</div>
+					<div class="filtros">
+						<input type="search" id="oferta-buscar" placeholder="Nombre, sigla o profesor" aria-label="Buscar ramo">
+						<label><input type="checkbox" id="oferta-puedo" checked> Solo los que puedo tomar</label>
+					</div>
+					<div id="oferta-lista"></div>
+					<details class="otro-ramo">
+						<summary>Agregar un ramo de otra facultad</summary>
+						<form id="form-otro" autocomplete="off">
+							<label>Nombre<input name="nombre" id="otro-nombre" placeholder="Teológico"></label>
+							<label>Horario<input name="clases" id="otro-clases" placeholder="L-W:3, V:2"></label>
+							<label>Pruebas, si las sabes<input name="pruebas" id="otro-pruebas" placeholder="16/abr:7, 2/jun:7"></label>
+							<label>Créditos<input name="creditos" id="otro-creditos" type="number" min="0" max="30" value="10"></label>
+							<p id="otro-error" role="alert"></p>
+							<button type="submit" class="vidrio-btn">Agregar</button>
+						</form>
+					</details>
+				</div>
+
+				<div class="horario-principal">
+					<div id="horario-vacio" class="vidrio">
+						<strong>Agrega ramos para armar tu horario.</strong>
+						Vas a ver tu semana, todas tus pruebas y exámenes, y los topes entre ellos.
+						Marca antes tus ramos aprobados en la malla oficial para que la lista muestre lo que puedes tomar.
+					</div>
+					<div id="topes" class="vidrio" aria-live="polite"></div>
+					<div class="vidrio panel necesita-ramos">
+						<h2>Tu semana</h2>
+						<table id="semana"></table>
+					</div>
+					<div class="vidrio panel necesita-ramos">
+						<h2>Tus ramos y secciones</h2>
+						<div id="horario-elegidos"></div>
+					</div>
+				</div>
+			</div>
+
+			<div class="vidrio panel necesita-ramos">
+				<h2>Pruebas y exámenes</h2>
+				<div id="calendario"></div>
+				<ul id="agenda"></ul>
+				<p class="nota-panel">
+					Fechas del Material Docente <span class="periodo-oferta"></span> de la Facultad. Puede haber controles en cualquier clase o ayudantía.
+					La Facultad no toma evaluaciones en otro horario por topes, así que confirma todo en la intranet y en Buscacursos antes de inscribir.
+				</p>
+			</div>
+		</section>
+
 		<div id="popover" class="popover vidrio" role="dialog" aria-label="Elegir semestre"></div>
 
 		<section id="panel-minor" class="vidrio" style="display:none">
@@ -593,6 +816,7 @@
 			<div class="filtros">
 				<input type="search" id="buscar-curso" placeholder="Buscar curso por nombre o sigla">
 				<label><input type="checkbox" id="solo-disponibles"> Solo los que puedo tomar</label>
+				<label><input type="checkbox" id="solo-dictan"> Solo los que se dictan en <span class="periodo-oferta"></span></label>
 			</div>
 			<div id="minor-cursos"></div>
 			<p class="nota-panel">
@@ -604,7 +828,7 @@
 
 		<footer>
 			Basado en el diagrama curricular oficial de Ingeniería Comercial UC, Admisión 2024 (versión septiembre 2026),
-			y en los listados de minors y optativos de la Facultad (actualización 05-11-2026).
+			en los listados de minors y optativos de la Facultad (actualización 05-11-2026) y en su Material Docente 1-2027.
 			En el semestre VI se puede tomar Estrategia Competitiva o Competencia y Mercado; se muestra la que exige cada mención.
 			Proyecto no oficial: revisa siempre tu avance curricular en el portal UC.
 			<div class="firma vidrio">
@@ -617,10 +841,12 @@
 	</div>
 
 	<script src="d3.js"></script>
-	<script src="data.js?v=8"></script>
-	<script src="minors.js?v=8"></script>
-	<script src="ramos.js?v=8"></script>
-	<script src="planner.js?v=8"></script>
-	<script src="canvas.js?v=8"></script>
+	<script src="data.js?v=9"></script>
+	<script src="minors.js?v=9"></script>
+	<script src="oferta.js?v=9"></script>
+	<script src="ramos.js?v=9"></script>
+	<script src="planner.js?v=9"></script>
+	<script src="horario.js?v=9"></script>
+	<script src="canvas.js?v=9"></script>
 </body>
 </html>

@@ -1,0 +1,735 @@
+/*
+ * Tomar ramos: arma el horario del semestre con la oferta de oferta.js, muestra el calendario de
+ * evaluaciones y avisa los topes de horario, de pruebas y de exámenes.
+ *
+ * horario.elegidos = [{ s: sigla, n: número de sección }]
+ * horario.otros    = ramos agregados a mano (teológicos, FG...) con el mismo formato que una sección.
+ */
+
+var DIAS = ["L", "M", "W", "J", "V", "S"];
+var DIAS_LARGO = { L: "Lunes", M: "Martes", W: "Miércoles", J: "Jueves", V: "Viernes", S: "Sábado" };
+var DIAS_CORTO = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+var MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio"];
+var COLORES_HORARIO = ["#0a7aff", "#e0a100", "#28a745", "#a259e6", "#ff6b3d", "#2bb3c9", "#d6409f", "#7a6a58"];
+var NOMBRE_CORTO_MINOR = { INN: "Innovación", MAF: "Macro y Finanzas", PP: "Políticas Públicas", PYS: "Persona y Sociedad", SUS: "Sustentabilidad" };
+
+var horario = { elegidos: [], otros: [] }; // se lee del navegador en iniciarHorario()
+var filtroOferta = "malla";
+
+function guardarHorario() {
+	storageSet("malla_horario", JSON.stringify(horario.elegidos));
+	storageSet("malla_horario_otros", JSON.stringify(horario.otros));
+}
+
+/* ---------- fechas y horas ---------- */
+
+function aMinutos(hora) {
+	var p = hora.split(":");
+	return parseInt(p[0], 10) * 60 + parseInt(p[1], 10);
+}
+
+function fechaLocal(iso) {
+	var p = iso.split("-");
+	return new Date(+p[0], +p[1] - 1, +p[2]);
+}
+
+function isoDe(d) {
+	return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+}
+
+function fechaTexto(iso) {
+	var d = fechaLocal(iso);
+	return DIAS_CORTO[d.getDay()] + " " + d.getDate() + " " + MESES[d.getMonth()].slice(0, 3);
+}
+
+function diaUC(iso) { return [null].concat(DIAS)[fechaLocal(iso).getDay()]; }
+
+function rangoModulos(a, b) {
+	return [aMinutos(OFERTA.modulos[a][0]), aMinutos(OFERTA.modulos[b][1])];
+}
+
+function seCruzan(a, b) { return !!a && !!b && a[0] < b[1] && b[0] < a[1]; }
+
+function bloquesTexto(bloques) {
+	var grupos = {}, orden = [];
+	bloques.forEach(function(b) {
+		var m = b[1] === b[2] ? String(b[1]) : b[1] + "-" + b[2];
+		if (!grupos[m]) { grupos[m] = []; orden.push(m); }
+		grupos[m].push(b[0]);
+	});
+	return orden.map(function(m) { return grupos[m].join("-") + ":" + m; }).join(", ");
+}
+
+// Pruebas, controles y examen de una sección como [{ fecha, rango, hora, tipo }]
+function evaluacionesDe(sec) {
+	var n = 0, k = 0, pruebas = sec.t.filter(function(t) { return t[3] !== "c"; }).length;
+	var lista = sec.t.map(function(t) {
+		var control = t[3] === "c";
+		return {
+			fecha: t[0],
+			rango: t[1] ? rangoModulos(t[1], t[2]) : null,
+			hora: t[1] ? OFERTA.modulos[t[1]][0] : "",
+			tipo: control ? "Control " + (++k) : (pruebas > 1 ? "Prueba " + (++n) : "Prueba")
+		};
+	});
+	if (sec.e) {
+		var p = sec.e[1].split("-");
+		var ini = p[0] ? aMinutos(p[0]) : null;
+		// si solo se publica la hora de inicio, se asumen dos horas
+		lista.push({
+			fecha: sec.e[0], hora: sec.e[1].replace("-", " a "), tipo: "Examen",
+			rango: ini === null ? null : [ini, p[1] ? aMinutos(p[1]) : ini + 120]
+		});
+	}
+	return lista.sort(function(a, b) { return a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0; });
+}
+
+/* ---------- ramos elegidos ---------- */
+
+function seccion(sigla, n) {
+	var c = OFERTA.cursos[sigla];
+	if (!c) return null;
+	for (var i = 0; i < c.s.length; i++) if (c.s[i].n === n) return c.s[i];
+	return null;
+}
+
+function estaElegido(sigla) {
+	return horario.elegidos.some(function(e) { return e.s === sigla; });
+}
+
+// Todo lo que está en el horario, con su color
+function ramosDelHorario() {
+	var lista = [];
+	horario.elegidos.forEach(function(e) {
+		var c = OFERTA.cursos[e.s], sec = seccion(e.s, e.n);
+		if (c && sec) lista.push({ id: e.s, sigla: e.s, nombre: c.n, creditos: c.c, sec: sec, curso: c });
+	});
+	horario.otros.forEach(function(o) {
+		lista.push({ id: o.id, sigla: o.nombre, nombre: o.nombre, creditos: o.c, sec: o, otro: true });
+	});
+	lista.forEach(function(r, i) { r.color = COLORES_HORARIO[i % COLORES_HORARIO.length]; });
+	return lista;
+}
+
+/* ---------- requisitos para el semestre de la oferta ---------- */
+
+// Cuántos semestres faltan desde el "semestre actual" hasta el de la oferta
+function semestresHastaOferta() {
+	function idx(p) { var x = p.split("-"); return x[0] * 2 + (x[1] - 1); }
+	return idx(OFERTA.periodo) - idx(estado.periodoActual);
+}
+
+// Lo que estará aprobado al empezar el semestre de la oferta (supone que apruebas lo que cursas)
+function hechosParaOferta() {
+	var n = semestresHastaOferta();
+	return n >= 1 ? hechosAntesDe(n) : new Set(estado.aprobados);
+}
+
+// ¿Se puede tomar? { ok, dudoso (el requisito es de otro plan), falta: [siglas], junto: [siglas] }
+function revisarRequisitos(sigla, hechos) {
+	var res = { ok: true, dudoso: false, falta: [], junto: [] };
+	var c = OFERTA.cursos[sigla], r = all_ramos[sigla];
+	var conElegidos = new Set(hechos);
+	horario.elegidos.forEach(function(e) { conElegidos.add(e.s); });
+	if (r && !r.reqFn) {
+		res.ok = cumplePrer(r, hechos);
+		r.prer.forEach(function(p) {
+			var op = Array.isArray(p) ? p : [p];
+			if (!op.some(function(s) { return hechos.has(s); })) res.falta.push(op.join(" o "));
+		});
+		res.junto = r.coreq.filter(function(s) { return !conElegidos.has(s); });
+		return res;
+	}
+	if (!c.r) return res;
+	res.ok = compilarRequisito(c.r)(hechos);
+	var siglas = c.r.match(/[A-Z]{3}\d{3}[A-Z0-9]?(\(c\))?/g) || [];
+	if (!res.ok) {
+		var conocidas = siglas.filter(function(s) { return all_ramos[s.slice(0, 7).replace("(", "")]; });
+		res.dudoso = !conocidas.length;
+	} else if (/\(c\)/.test(c.r) && !compilarRequisito(c.r.replace(/\(c\)/g, ""))(conElegidos)) {
+		res.junto = siglas.filter(function(s) { return /\(c\)/.test(s); })
+			.map(function(s) { return s.replace("(c)", ""); })
+			.filter(function(s) { return OFERTA.cursos[s] && !conElegidos.has(s); });
+	}
+	return res;
+}
+
+/* ---------- topes ---------- */
+
+// Compara dos ramos y devuelve sus topes: [{ nivel: "grave" | "leve", tipo, texto, fecha?, celda? }]
+function topesEntre(a, b) {
+	var topes = [];
+	function bloques(r) {
+		return r.sec.h.map(function(x) { return { b: x, ay: false }; })
+			.concat(r.sec.a.map(function(x) { return { b: x, ay: true }; }));
+	}
+	var ba = bloques(a), bb = bloques(b);
+	ba.forEach(function(x) {
+		bb.forEach(function(y) {
+			if (x.b[0] !== y.b[0] || x.b[1] > y.b[2] || y.b[1] > x.b[2]) return;
+			var desde = Math.max(x.b[1], y.b[1]), hasta = Math.min(x.b[2], y.b[2]);
+			var clases = !x.ay && !y.ay;
+			topes.push({
+				nivel: "grave",
+				tipo: "horario",
+				peso: clases ? 100 : (x.ay && y.ay ? 8 : 15),
+				texto: DIAS_LARGO[x.b[0]] + ", módulo " + (desde === hasta ? desde : desde + "-" + hasta) + ": " +
+					(x.ay ? "ayudantía" : "clase") + " de " + a.sigla + " con " + (y.ay ? "ayudantía" : "clase") + " de " + b.sigla
+			});
+		});
+	});
+	var ea = evaluacionesDe(a.sec), eb = evaluacionesDe(b.sec);
+	ea.forEach(function(x) {
+		eb.forEach(function(y) {
+			if (x.fecha !== y.fecha) return;
+			var choca = seCruzan(x.rango, y.rango);
+			var examen = x.tipo === "Examen" && y.tipo === "Examen";
+			topes.push({
+				nivel: choca ? "grave" : "leve",
+				tipo: examen ? "examen" : "prueba",
+				peso: choca ? 100 : 2,
+				fecha: x.fecha,
+				texto: fechaTexto(x.fecha) + ": " + x.tipo.toLowerCase() + " de " + a.sigla + " y " + y.tipo.toLowerCase() + " de " + b.sigla +
+					(choca ? " a la misma hora" + (x.hora && x.hora === y.hora ? " (" + x.hora + ")" : "")
+						: x.rango && y.rango ? " el mismo día (" + x.hora + " y " + y.hora + ")" : " el mismo día, con una hora sin publicar")
+			});
+		});
+	});
+	// Pruebas que caen en la clase o ayudantía del otro ramo
+	function pruebaEnClase(evs, evsOtro, r, bloquesOtro, otro) {
+		evs.forEach(function(ev) {
+			if (ev.tipo === "Examen" || !ev.rango) return;
+			// si a esa hora el otro ramo también tiene prueba, el tope ya está avisado
+			if (evsOtro.some(function(o) { return o.fecha === ev.fecha && seCruzan(o.rango, ev.rango); })) return;
+			bloquesOtro.forEach(function(y) {
+				if (y.b[0] !== diaUC(ev.fecha) || !seCruzan(ev.rango, rangoModulos(y.b[1], y.b[2]))) return;
+				topes.push({
+					nivel: "leve", tipo: "prueba", peso: y.ay ? 2 : 6, fecha: ev.fecha,
+					texto: fechaTexto(ev.fecha) + ": " + ev.tipo.toLowerCase() + " de " + r.sigla + " durante la " + (y.ay ? "ayudantía" : "clase") + " de " + otro.sigla
+				});
+			});
+		});
+	}
+	pruebaEnClase(ea, eb, a, bb, b);
+	pruebaEnClase(eb, ea, b, ba, a);
+	return topes;
+}
+
+function todosLosTopes(ramos) {
+	var lista = [];
+	for (var i = 0; i < ramos.length; i++) {
+		for (var j = i + 1; j < ramos.length; j++) lista = lista.concat(topesEntre(ramos[i], ramos[j]));
+	}
+	var orden = { horario: 0, prueba: 1, examen: 2 };
+	return lista.sort(function(a, b) {
+		return (a.nivel === "leve") - (b.nivel === "leve") || orden[a.tipo] - orden[b.tipo] ||
+			(a.fecha || "").localeCompare(b.fecha || "");
+	});
+}
+
+function pesoTopes(a, b) {
+	return topesEntre(a, b).reduce(function(t, x) { return t + x.peso; }, 0);
+}
+
+// Prueba las secciones de los ramos elegidos y se queda con la combinación con menos topes
+function buscarSecciones() {
+	var otros = ramosDelHorario().filter(function(r) { return r.otro; });
+	var opciones = horario.elegidos.map(function(e) {
+		var ops = OFERTA.cursos[e.s].s.map(function(sec) {
+			var r = { sigla: e.s, sec: sec };
+			// se prefiere la sección ya elegida y se evitan las que piden requisitos de otro plan
+			r.base = (sec.n === e.n ? 0 : 0.01) + (sec.q ? 20 : 0);
+			otros.forEach(function(o) { r.base += pesoTopes(r, o); });
+			return r;
+		});
+		return ops.sort(function(a, b) { return a.base - b.base; });
+	});
+	var cache = {};
+	function costo(a, b) {
+		var k = a.sigla + a.sec.n + "|" + b.sigla + b.sec.n;
+		return cache[k] !== undefined ? cache[k] : (cache[k] = pesoTopes(a, b));
+	}
+	// primero los ramos con menos secciones: la búsqueda se corta antes
+	var orden = opciones.map(function(_, i) { return i; })
+		.sort(function(a, b) { return opciones[a].length - opciones[b].length; });
+	var mejor = Infinity, mejorSel = null, sel = [], pasos = 0;
+	(function probar(i, total) {
+		if (total >= mejor || ++pasos > 300000) return;
+		if (i === orden.length) { mejor = total; mejorSel = sel.slice(); return; }
+		opciones[orden[i]].forEach(function(r) {
+			var t = total + r.base;
+			for (var j = 0; j < i && t < mejor; j++) t += costo(sel[j], r);
+			sel[i] = r;
+			probar(i + 1, t);
+		});
+	})(0, 0);
+	if (!mejorSel) return;
+	mejorSel.forEach(function(r) {
+		horario.elegidos.forEach(function(e) { if (e.s === r.sigla) e.n = r.sec.n; });
+	});
+	dibujarHorario();
+}
+
+/* ---------- acciones ---------- */
+
+// Elige la sección con menos topes contra lo que ya está en el horario
+function mejorSeccion(sigla) {
+	var actuales = ramosDelHorario(), mejor = null, min = Infinity;
+	OFERTA.cursos[sigla].s.forEach(function(sec) {
+		var peso = sec.q ? 20 : 0;
+		actuales.forEach(function(r) { peso += pesoTopes({ sigla: sigla, sec: sec }, r); });
+		if (peso < min) { min = peso; mejor = sec; }
+	});
+	return mejor.n;
+}
+
+function agregarAlHorario(sigla) {
+	if (!OFERTA.cursos[sigla] || estaElegido(sigla)) return;
+	horario.elegidos.push({ s: sigla, n: mejorSeccion(sigla) });
+	guardarHorario();
+}
+
+function quitarDelHorario(id) {
+	horario.elegidos = horario.elegidos.filter(function(e) { return e.s !== id; });
+	horario.otros = horario.otros.filter(function(o) { return o.id !== id; });
+	dibujarHorario();
+}
+
+// Ramos que en la malla están puestos para el semestre de la oferta
+function ramosDeMiPlan() {
+	var n = semestresHastaOferta();
+	return Object.keys(all_ramos).filter(function(k) { return OFERTA.cursos[k] && periodoDe(k) === n; });
+}
+
+function vaciarHorario() {
+	if (!confirm("¿Quitar todos los ramos de tu horario?")) return;
+	horario.elegidos = [];
+	horario.otros = [];
+	dibujarHorario();
+}
+
+// "L-W:3, V:2" => [["L",3,3],["W",3,3],["V",2,2]]. Devuelve null si no se entiende.
+function leerBloques(texto) {
+	var t = (texto || "").toUpperCase().replace(/\s/g, ""), out = [];
+	if (!t) return out;
+	var ok = t.split(/[,;\/]/).filter(Boolean).every(function(p) {
+		var m = p.match(/^([LMWJVS](?:-[LMWJVS])*):([1-9])(?:-([1-9]))?$/);
+		if (!m || (m[3] && +m[3] < +m[2])) return false;
+		m[1].split("-").forEach(function(d) { out.push([d, +m[2], +(m[3] || m[2])]); });
+		return true;
+	});
+	return ok ? out : null;
+}
+
+// "16/abr:7, 2/jun:7-8" => [["2027-04-16",7,7],...]. Devuelve null si no se entiende.
+function leerPruebas(texto) {
+	var t = (texto || "").toLowerCase().replace(/\s/g, ""), out = [], anio = OFERTA.periodo.split("-")[0];
+	if (!t) return out;
+	var ok = t.split(/[,;]/).filter(Boolean).every(function(p) {
+		var m = p.match(/^(\d{1,2})[\/-](mar|abr|may|jun|jul)[a-z]*(?::([1-9])(?:-([1-9]))?)?$/);
+		if (!m || (m[4] && +m[4] < +m[3])) return false;
+		var mes = MESES.map(function(x) { return x.slice(0, 3); }).indexOf(m[2]);
+		var d = new Date(+anio, mes, +m[1]);
+		if (d.getMonth() !== mes) return false;
+		out.push([isoDe(d), +(m[3] || 0), +(m[4] || m[3] || 0)]);
+		return true;
+	});
+	return ok ? out : null;
+}
+
+function agregarOtroRamo() {
+	var f = document.getElementById("form-otro");
+	var nombre = f.nombre.value.trim();
+	var h = leerBloques(f.clases.value), t = leerPruebas(f.pruebas.value);
+	var error = !nombre ? "Escribe el nombre del ramo."
+		: !h || !h.length ? "Escribe el horario como en Buscacursos, por ejemplo L-W:3 o J:5-6."
+		: !t ? "Escribe las pruebas como 16/abr:7, 2/jun:7." : "";
+	d3.select("#otro-error").text(error);
+	if (error) return;
+	horario.otros.push({ id: "otro" + Date.now(), nombre: nombre, c: parseInt(f.creditos.value, 10) || 0, h: h, a: [], t: t });
+	f.reset();
+	dibujarHorario();
+}
+
+/* ---------- calendario para el celular (.ics) ---------- */
+
+function descargarCalendario() {
+	var esc = function(s) { return s.replace(/([\\,;])/g, "\\$1"); };
+	var hhmm = function(m) { return ("0" + Math.floor(m / 60)).slice(-2) + ("0" + m % 60).slice(-2) + "00"; };
+	var lineas = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Malla Comercial UC//ES", "CALSCALE:GREGORIAN"];
+	ramosDelHorario().forEach(function(r) {
+		evaluacionesDe(r.sec).forEach(function(ev) {
+			var dia = ev.fecha.replace(/-/g, "");
+			var sig = fechaLocal(ev.fecha);
+			sig.setDate(sig.getDate() + 1);
+			lineas.push("BEGIN:VEVENT",
+				"UID:" + r.id + "-" + dia + "-" + ev.tipo.replace(/\s/g, "") + "@mallacomercialuc",
+				"DTSTAMP:" + new Date().toISOString().replace(/[-:]|\.\d+/g, ""),
+				ev.rango ? "DTSTART:" + dia + "T" + hhmm(ev.rango[0]) : "DTSTART;VALUE=DATE:" + dia,
+				ev.rango ? "DTEND:" + dia + "T" + hhmm(ev.rango[1]) : "DTEND;VALUE=DATE:" + isoDe(sig).replace(/-/g, ""),
+				"SUMMARY:" + esc(ev.tipo + " " + r.nombre),
+				"BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + esc(ev.tipo + " " + r.nombre), "TRIGGER:-P3D", "END:VALARM",
+				"END:VEVENT");
+		});
+	});
+	lineas.push("END:VCALENDAR");
+	var a = document.createElement("a");
+	a.href = URL.createObjectURL(new Blob([lineas.join("\r\n") + "\r\n"], { type: "text/calendar" }));
+	a.download = "evaluaciones-" + OFERTA.periodo + ".ics";
+	document.body.appendChild(a);
+	a.click();
+	a.remove();
+	setTimeout(function() { URL.revokeObjectURL(a.href); }, 1000);
+}
+
+/* ---------- lista de ramos para elegir ---------- */
+
+function minorsDe(sigla) {
+	return Object.keys(NOMBRE_CORTO_MINOR).filter(function(k) {
+		return MINORS[k] && MINORS[k].cursos.some(function(c) { return c.s === sigla; });
+	});
+}
+
+function pasaFiltro(sigla) {
+	var esMalla = all_ramos[sigla] && all_ramos[sigla].sector !== "MINOR";
+	if (filtroOferta === "malla") return esMalla;
+	if (filtroOferta === "minor") {
+		if (esMalla) return false;
+		if (estado.minor) return MINORS[estado.minor].cursos.some(function(c) { return c.s === sigla; });
+		return minorsDe(sigla).length > 0 || !!OFERTA.cursos[sigla].ibe;
+	}
+	if (filtroOferta === "optativos") return /^EA[AE]3/.test(sigla) && !esMalla;
+	return true;
+}
+
+function dibujarOferta() {
+	var lista = d3.select("#oferta-lista");
+	var scroll = lista.node().scrollTop;
+	lista.html("");
+	var buscar = normalizar(document.getElementById("oferta-buscar").value);
+	var soloPuedo = document.getElementById("oferta-puedo").checked;
+	var hechos = hechosParaOferta(), actuales = ramosDelHorario(), n = semestresHastaOferta();
+
+	d3.selectAll(".oferta-btn")
+		.classed("activo", function() { return this.dataset.filtro === filtroOferta; })
+		.attr("aria-pressed", function() { return this.dataset.filtro === filtroOferta; });
+
+	var filas = Object.keys(OFERTA.cursos).filter(function(s) {
+		if (hechos.has(s)) return false;
+		if (buscar) {
+			var c = OFERTA.cursos[s];
+			var texto = s + " " + c.n + " " + c.s.map(function(x) { return x.p; }).join(" ");
+			return normalizar(texto).indexOf(buscar) !== -1; // al buscar se mira en toda la oferta
+		}
+		return pasaFiltro(s);
+	}).map(function(s) { return { s: s, c: OFERTA.cursos[s], req: revisarRequisitos(s, hechos) }; })
+		.filter(function(f) { return !soloPuedo || f.req.ok || estaElegido(f.s); });
+
+	filas.sort(function(a, b) {
+		function semestre(f) { return all_ramos[f.s] ? all_ramos[f.s].semestre : 99; }
+		return (b.req.ok - a.req.ok) || (semestre(a) - semestre(b)) || a.s.localeCompare(b.s);
+	});
+
+	filas.forEach(function(f) {
+		var elegido = estaElegido(f.s);
+		var fila = lista.append("div").attr("class", "oferta-fila" + (elegido ? " elegido" : ""));
+		var info = fila.append("div").attr("class", "curso-info");
+		var tit = info.append("div").attr("class", "curso-titulo");
+		tit.append("strong").text(f.s);
+		tit.append("span").text(" " + f.c.n);
+		var meta = info.append("div").attr("class", "curso-meta");
+		function tag(clase, texto) { meta.append("span").attr("class", "tag " + clase).text(texto); }
+		tag("", f.c.c + " cr.");
+		tag("", f.c.s.length === 1 ? "1 sección" : f.c.s.length + " secciones");
+		if (!f.req.ok) tag(f.req.dudoso ? "tag-aviso" : "tag-falta", f.req.dudoso ? "Confirma requisitos" : "Te faltan requisitos");
+		if (f.c.s.some(function(x) { return x.i; })) tag("", f.c.s.length === 1 ? "En inglés" : "Con sección en inglés");
+		if (!all_ramos[f.s] || all_ramos[f.s].sector === "MINOR") {
+			minorsDe(f.s).forEach(function(k) { tag("tag-minimo", NOMBRE_CORTO_MINOR[k]); });
+			if (f.c.ibe) tag("tag-minimo", "International Business");
+		} else {
+			tag("", "Semestre " + _s[all_ramos[f.s].semestre - 1]);
+			if (n >= 1 && estado.plan[f.s] === n) tag("tag-plan", "En tu plan");
+		}
+		// Topes que tendría la mejor sección contra lo ya elegido
+		if (!elegido && actuales.length) {
+			var min = Infinity, graves = 0;
+			f.c.s.forEach(function(sec) {
+				var g = 0, p = 0;
+				actuales.forEach(function(r) {
+					topesEntre({ sigla: f.s, sec: sec }, r).forEach(function(t) { p += t.peso; if (t.nivel === "grave") g++; });
+				});
+				if (p < min) { min = p; graves = g; }
+			});
+			if (graves) tag("tag-falta", "Tope con tu horario");
+			else if (!min) tag("tag-ok", "Sin topes");
+		}
+		var detalle = f.c.s.length === 1 && bloquesTexto(f.c.s[0].h);
+		if (detalle) info.append("div").attr("class", "curso-req").text(detalle + (f.c.s[0].p ? " · " + f.c.s[0].p : ""));
+		if (!f.req.ok) {
+			info.append("div").attr("class", "curso-req").text(f.req.falta.length ? "Te falta: " + f.req.falta.join(", ") : "Pide: " + f.c.r);
+		}
+		fila.append("button").attr("type", "button")
+			.attr("class", "vidrio-btn" + (elegido ? "" : " primario"))
+			.attr("aria-label", (elegido ? "Quitar " : "Agregar ") + f.c.n)
+			.text(elegido ? "Quitar" : "Agregar")
+			.on("click", function() {
+				if (elegido) quitarDelHorario(f.s);
+				else { agregarAlHorario(f.s); dibujarHorario(); }
+			});
+	});
+	if (!filas.length) {
+		lista.append("p").attr("class", "vacio").text(soloPuedo
+			? "No hay ramos que coincidan. Desmarca «Solo los que puedo tomar» para ver el resto."
+			: "No hay ramos que coincidan.");
+	}
+	lista.node().scrollTop = scroll;
+}
+
+function normalizar(t) {
+	return (t || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+/* ---------- dibujo de la vista ---------- */
+
+function dibujarHorario() {
+	guardarHorario();
+	if (estado.vista !== "horario") return;
+	var ramos = ramosDelHorario();
+	var topes = todosLosTopes(ramos);
+	dibujarOferta();
+	dibujarResumenHorario(ramos, topes);
+	dibujarTopes(ramos, topes);
+	dibujarElegidos(ramos);
+	dibujarSemana(ramos);
+	dibujarEvaluaciones(ramos, topes);
+	d3.selectAll(".necesita-ramos").style("display", ramos.length ? null : "none");
+	d3.select("#horario-vacio").style("display", ramos.length ? "none" : null);
+	var plan = ramosDeMiPlan().filter(function(s) { return !estaElegido(s); });
+	d3.select("#btn-traer-plan").style("display", plan.length ? null : "none")
+		.text("Traer mi plan (" + plan.length + ")");
+}
+
+function dibujarResumenHorario(ramos, topes) {
+	var cr = ramos.reduce(function(t, r) { return t + r.creditos; }, 0);
+	var graves = topes.filter(function(t) { return t.nivel === "grave"; }).length;
+	d3.select("#horario-resumen").text(ramos.length
+		? ramos.length + (ramos.length === 1 ? " ramo" : " ramos") + " · " + cr + " créditos"
+		: "Tu horario está vacío");
+	d3.select("#horario-estado")
+		.style("display", ramos.length > 1 ? null : "none")
+		.attr("class", "chip " + (graves ? "chip-mal" : topes.length ? "chip-aviso" : "chip-ok"))
+		.text(graves ? graves + (graves === 1 ? " tope" : " topes") + (topes.length > graves ? " y " + (topes.length - graves) + " avisos" : "")
+			: topes.length ? topes.length + (topes.length === 1 ? " aviso" : " avisos") : "Sin topes");
+	d3.select("#horario-exceso").text(cr > 60 ? "El sistema permite inscribir hasta 60 créditos." : "");
+}
+
+function dibujarTopes(ramos, topes) {
+	var caja = d3.select("#topes").html("");
+	var hechos = hechosParaOferta();
+	var avisosReq = [];
+	ramos.forEach(function(r) {
+		if (r.otro) return;
+		var q = revisarRequisitos(r.id, hechos);
+		if (q.junto.length) avisosReq.push(r.sigla + " pide cursar a la vez " + q.junto.join(" o ") + ". Inscribe primero " + (q.junto.length > 1 ? "uno de esos" : "ese") + ".");
+		if (!q.ok && q.dudoso) avisosReq.push(r.sigla + " tiene requisitos de otro plan (" + r.curso.r + "). Confírmalos en el catálogo UC.");
+		else if (!q.ok) avisosReq.push("Te faltan requisitos para " + r.sigla + (q.falta.length ? ": " + q.falta.join(", ") : ": pide " + r.curso.r) + ".");
+		if (r.sec.q) avisosReq.push("La sección " + r.sec.n + " de " + r.sigla + " aparece con otro requisito (" + r.sec.q + "). Confirma que la puedas inscribir.");
+	});
+	function grupo(clase, titulo, textos) {
+		if (!textos.length) return;
+		// las listas largas de avisos menores parten cerradas
+		var largo = clase === "tope-leve" && textos.length > 6;
+		var g = caja.append(largo ? "details" : "div").attr("class", "tope-grupo " + clase);
+		(largo ? g.append("summary") : g).append("h3").text(titulo + (largo ? " (" + textos.length + ")" : ""));
+		var ul = g.append("ul");
+		textos.forEach(function(t) { ul.append("li").text(t); });
+	}
+	function textos(nivel) {
+		return topes.filter(function(t) { return t.nivel === nivel; }).map(function(t) { return t.texto; });
+	}
+	grupo("tope-grave", "Topes", textos("grave"));
+	grupo("tope-leve", "Para tener en cuenta", textos("leve"));
+	grupo("tope-req", "Requisitos", avisosReq);
+	caja.style("display", topes.length || avisosReq.length ? null : "none");
+}
+
+function dibujarElegidos(ramos) {
+	var cont = d3.select("#horario-elegidos").html("");
+	ramos.forEach(function(r) {
+		var otros = ramos.filter(function(x) { return x !== r; });
+		var tarjeta = cont.append("div").attr("class", "elegido-ramo").style("--c", r.color);
+		var cab = tarjeta.append("div").attr("class", "elegido-cab");
+		var tit = cab.append("div").attr("class", "curso-titulo");
+		if (!r.otro) tit.append("strong").text(r.sigla);
+		tit.append("span").text((r.otro ? "" : " ") + r.nombre);
+		cab.append("button").attr("type", "button").attr("class", "btn-quitar")
+			.attr("aria-label", "Quitar " + r.nombre).text("×")
+			.on("click", function() { quitarDelHorario(r.id); });
+		if (r.otro) {
+			tarjeta.append("div").attr("class", "curso-req").text(bloquesTexto(r.sec.h));
+		} else {
+			var sel = tarjeta.append("select").attr("aria-label", "Sección de " + r.nombre);
+			r.curso.s.forEach(function(sec) {
+				var graves = 0;
+				otros.forEach(function(o) {
+					topesEntre({ sigla: r.sigla, sec: sec }, o).forEach(function(t) { if (t.nivel === "grave") graves++; });
+				});
+				var txt = "Sec. " + sec.n + " · " + (bloquesTexto(sec.h) || "horario por fijar") +
+					(sec.a.length ? " · ay. " + bloquesTexto(sec.a) : "") + (sec.p ? " · " + sec.p : "") + (sec.i ? " · en inglés" : "");
+				sel.append("option").attr("value", sec.n).text((graves ? "⚠ " : "") + txt);
+			});
+			sel.property("value", r.sec.n).on("change", function() {
+				var n = parseInt(this.value, 10);
+				horario.elegidos.forEach(function(e) { if (e.s === r.id) e.n = n; });
+				dibujarHorario();
+			});
+		}
+		var evs = evaluacionesDe(r.sec).map(function(ev) {
+			return ev.tipo + " " + fechaTexto(ev.fecha) + (ev.hora ? ", " + ev.hora : "");
+		});
+		if (r.sec.r) evs.push("Recuperativa " + fechaTexto(r.sec.r[0]) + ", " + r.sec.r[1].replace("-", " a "));
+		if (!r.sec.t.length && !r.otro) evs.unshift("Pruebas por fijar");
+		if (!r.sec.e && !r.otro) evs.push("Examen por fijar");
+		tarjeta.append("div").attr("class", "curso-req").text(evs.join(" · ") || "Sin evaluaciones ingresadas");
+	});
+}
+
+function dibujarSemana(ramos) {
+	var tabla = d3.select("#semana").html("");
+	var celdas = {}, maxMod = 7, haySabado = false;
+	ramos.forEach(function(r) {
+		[[r.sec.h, false], [r.sec.a, true]].forEach(function(par) {
+			par[0].forEach(function(b) {
+				if (b[0] === "S") haySabado = true;
+				for (var m = b[1]; m <= b[2]; m++) {
+					maxMod = Math.max(maxMod, m);
+					(celdas[b[0] + m] = celdas[b[0] + m] || []).push({ r: r, ay: par[1] });
+				}
+			});
+		});
+	});
+	var dias = DIAS.slice(0, haySabado ? 6 : 5);
+	var fila = tabla.append("thead").append("tr");
+	fila.append("th").attr("class", "col-mod").append("span").attr("class", "solo-lector").text("Módulo");
+	dias.forEach(function(d) {
+		var th = fila.append("th").attr("scope", "col");
+		th.append("span").attr("class", "dia-largo").text(DIAS_LARGO[d]);
+		th.append("span").attr("class", "dia-corto").attr("aria-hidden", "true").text(d);
+	});
+	var cuerpo = tabla.append("tbody");
+	for (var m = 1; m <= maxMod; m++) {
+		if (m === 5) cuerpo.append("tr").attr("class", "almuerzo").append("td").attr("colspan", dias.length + 1).text("Almuerzo");
+		var tr = cuerpo.append("tr");
+		var th = tr.append("th").attr("scope", "row").attr("class", "col-mod");
+		th.append("strong").text(m);
+		th.append("span").text(OFERTA.modulos[m][0]);
+		dias.forEach(function(d) {
+			var lista = celdas[d + m] || [];
+			var distintos = new Set(lista.map(function(x) { return x.r.id; })).size;
+			var td = tr.append("td").attr("class", distintos > 1 ? "con-tope" : null);
+			var caja = td.append("div").attr("class", "celda");
+			lista.forEach(function(x) {
+				var b = caja.append("div").attr("class", "bloque" + (x.ay ? " ayudantia" : "")).style("--c", x.r.color)
+					.attr("title", x.r.nombre + (x.ay ? " (ayudantía)" : "") + (x.r.sec.p ? " · " + x.r.sec.p : ""));
+				b.append("strong").text(x.r.sigla);
+				b.append("span").text(x.ay ? "Ayudantía" : x.r.otro ? "Clase" : x.r.nombre);
+			});
+		});
+	}
+}
+
+function dibujarEvaluaciones(ramos, topes) {
+	var porDia = {}, todas = [];
+	ramos.forEach(function(r) {
+		evaluacionesDe(r.sec).forEach(function(ev) {
+			var x = { r: r, ev: ev };
+			(porDia[ev.fecha] = porDia[ev.fecha] || []).push(x);
+			todas.push(x);
+		});
+	});
+	Object.keys(porDia).forEach(function(d) {
+		porDia[d].sort(function(a, b) { return (a.ev.rango ? a.ev.rango[0] : 0) - (b.ev.rango ? b.ev.rango[0] : 0); });
+	});
+	// Peor aviso de cada día
+	var alerta = {};
+	topes.forEach(function(t) {
+		if (t.fecha && (t.nivel === "grave" || !alerta[t.fecha])) alerta[t.fecha] = t.nivel;
+	});
+	var especiales = {};
+	OFERTA.fechas.forEach(function(f) {
+		for (var d = fechaLocal(f[0]); isoDe(d) <= f[1]; d.setDate(d.getDate() + 1)) especiales[isoDe(d)] = f[2];
+	});
+
+	var cont = d3.select("#calendario").html("");
+	var anio = parseInt(OFERTA.periodo, 10);
+	for (var mes = 2; mes <= 6; mes++) {
+		var caja = cont.append("div").attr("class", "mes");
+		caja.append("h3").text(MESES[mes].charAt(0).toUpperCase() + MESES[mes].slice(1));
+		var grilla = caja.append("div").attr("class", "mes-grilla");
+		DIAS.forEach(function(d) { grilla.append("div").attr("class", "mes-dia").text(d); });
+		var primero = new Date(anio, mes, 1);
+		// la semana parte el lunes y no se muestran los domingos
+		var hueco = (primero.getDay() + 6) % 7;
+		if (hueco === 6) hueco = 0;
+		for (var i = 0; i < hueco; i++) grilla.append("div").attr("class", "dia fuera");
+		for (var dia = new Date(primero); dia.getMonth() === mes; dia.setDate(dia.getDate() + 1)) {
+			if (dia.getDay() === 0) continue;
+			if (mes === 6 && dia.getDate() > 17) break;
+			var iso = isoDe(dia);
+			var celda = grilla.append("div").attr("class", "dia" + (especiales[iso] && !/las clases$|desde las/.test(especiales[iso]) ? " especial" : "") + (alerta[iso] ? " alerta-" + alerta[iso] : ""));
+			celda.append("span").attr("class", "dia-num").text(dia.getDate());
+			if (especiales[iso]) celda.attr("title", especiales[iso]);
+			(porDia[iso] || []).forEach(function(x) {
+				celda.append("div").attr("class", "evento" + (x.ev.tipo === "Examen" ? " examen" : "")).style("--c", x.r.color)
+					.attr("title", x.ev.tipo + " de " + x.r.nombre + (x.ev.hora ? ", " + x.ev.hora : ""))
+					.text(x.r.sigla);
+			});
+		}
+		var notas = OFERTA.fechas.filter(function(f) { return +f[0].slice(5, 7) === mes + 1; }).map(function(f) {
+			var a = +f[0].slice(8), b = +f[1].slice(8);
+			return (a === b ? a : a + " al " + b) + ": " + f[2];
+		});
+		if (notas.length) caja.append("p").attr("class", "mes-notas").text(notas.join(" · "));
+	}
+
+	var agenda = d3.select("#agenda").html("");
+	todas.sort(function(a, b) {
+		return a.ev.fecha.localeCompare(b.ev.fecha) || (a.ev.rango ? a.ev.rango[0] : 0) - (b.ev.rango ? b.ev.rango[0] : 0);
+	});
+	todas.forEach(function(x) {
+		var li = agenda.append("li").style("--c", x.r.color)
+			.attr("class", alerta[x.ev.fecha] ? "alerta-" + alerta[x.ev.fecha] : null);
+		li.append("span").attr("class", "agenda-fecha").text(fechaTexto(x.ev.fecha));
+		var t = li.append("span").attr("class", "agenda-texto");
+		t.append("strong").text(x.ev.tipo);
+		t.append("span").text(" " + x.r.nombre);
+		li.append("span").attr("class", "agenda-hora").text(x.ev.hora || "Hora por confirmar");
+	});
+	if (!todas.length) agenda.append("li").attr("class", "vacio").text("Estos ramos todavía no tienen fechas publicadas.");
+}
+
+function iniciarHorario() {
+	horario.otros = leerJSON("malla_horario_otros", []);
+	horario.elegidos = leerJSON("malla_horario", []).filter(function(e) { return seccion(e.s, e.n); });
+	d3.selectAll(".periodo-oferta").text(OFERTA.periodo);
+	d3.select("#fecha-inscripcion").text(OFERTA.inscripcion);
+	d3.selectAll(".oferta-btn").on("click", function() {
+		filtroOferta = this.dataset.filtro;
+		document.getElementById("oferta-buscar").value = "";
+		document.getElementById("oferta-lista").scrollTop = 0;
+		dibujarOferta();
+	});
+	d3.select("#oferta-buscar").on("input", dibujarOferta);
+	d3.select("#oferta-puedo").on("change", dibujarOferta);
+	d3.select("#btn-secciones").on("click", buscarSecciones);
+	d3.select("#btn-ics").on("click", descargarCalendario);
+	d3.select("#btn-vaciar").on("click", vaciarHorario);
+	d3.select("#btn-traer-plan").on("click", function() {
+		ramosDeMiPlan().forEach(agregarAlHorario);
+		buscarSecciones();
+	});
+	d3.select("#form-otro").on("submit", function() {
+		d3.event.preventDefault();
+		agregarOtroRamo();
+	});
+}

@@ -235,6 +235,16 @@ function abrirPopover(r, evento) {
 			.text("Quitar")
 			.on("click", function() { asignarPeriodo(r, null); });
 	}
+	if (OFERTA.cursos[r.sigla] && actual !== -1) {
+		var ya = estaElegido(r.sigla);
+		acciones.append("button").attr("type", "button")
+			.attr("class", "vidrio-btn")
+			.text(ya ? "Quitar del horario " + OFERTA.periodo : "Agregar al horario " + OFERTA.periodo)
+			.on("click", function() {
+				if (ya) quitarDelHorario(r.sigla); else agregarAlHorario(r.sigla);
+				cerrarPopover();
+			});
+	}
 	if (!ok && actual !== -1) {
 		pop.append("div").attr("class", "pop-nota").text("Los semestres en gris son antes de que cumplas sus requisitos.");
 	}
