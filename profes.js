@@ -10,7 +10,6 @@ const EVALUACIONES_PROFES = {
   "H. Godoy": "hector-godoy",
   "A. Moreta": "antonio-moreta",
   "C. Doberti": "cristobal-doberti",
-  "L. Hernández": "leonardo-hernandez",
   "L. Seguel": "luis-seguel",
   "M. Valenzuela": "marcela-valenzuela",
   "M. Del Sante": "marta-del-sante",
@@ -41,6 +40,7 @@ const EVALUACIONES_PROFES = {
   "A. Nannig": "alex-nannig",
   "J. Díaz": "jose-diaz",
   "J. Aguirre": "josefa-aguirre",
+  "C. Martínez": "claudia-martinez",
   "B. Vial": "bernardita-vial",
   "A. Traferri": "alejandra-traferri",
   "S. Blackburn": "stephen-blackburn",
@@ -52,9 +52,11 @@ const EVALUACIONES_PROFES = {
   "F. Larraín": "felipe-larrain",
   "N. Figueroa": "nicolas-figueroa",
   "P. Celhay": "pablo-celhay",
+  "M. Garcia": "macarena-garcia",
   "B. Piedrabuena": "bernardita-piedrabuena",
   "J. Alfaro": "jorge-alfaro",
-  "V. Nadeau": "victor-nadeau"
+  "V. Nadeau": "victor-nadeau",
+  "F. Ruiz-aliseda": "francisco-ruiz"
  },
  "profes": [
   {
