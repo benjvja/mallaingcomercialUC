@@ -473,10 +473,7 @@ function dibujarListaOferta() {
 		.classed("activo", function() { return this.dataset.filtro === filtroOferta; })
 		.attr("aria-pressed", function() { return this.dataset.filtro === filtroOferta; });
 
-	dibujarSelectorDeAreas();
-
-	var enOfg = filtroOferta === "ofg";
-	var filas = enOfg ? filasOfg(buscar, soloCalzan, actuales) : Object.keys(OFERTA.cursos).filter(function(s) {
+	var filas = Object.keys(OFERTA.cursos).filter(function(s) {
 		if (hechos.has(s)) return false;
 		if (buscar) {
 			var c = OFERTA.cursos[s];
@@ -489,7 +486,7 @@ function dibujarListaOferta() {
 		return { s: s, c: c, req: revisarRequisitos(s, hechos), tope: menosTopes(s, c.s, actuales) };
 	}).filter(function(f) { return estaElegido(f.s) || ((!soloPuedo || f.req.ok) && (!soloCalzan || !f.tope.graves)); });
 
-	if (!enOfg) filas.sort(function(a, b) {
+	filas.sort(function(a, b) {
 		function semestre(f) { return all_ramos[f.s] ? all_ramos[f.s].semestre : 99; }
 		return (b.req.ok - a.req.ok) || (semestre(a) - semestre(b)) || a.s.localeCompare(b.s);
 	});
@@ -497,7 +494,6 @@ function dibujarListaOferta() {
 	// En el celular la lista no tiene su propio scroll: se muestra por partes
 	var visibles = PANTALLA_ANGOSTA.matches ? 8 : 60, ocultas = verTodaLaOferta ? 0 : filas.length - visibles;
 	(ocultas > 1 ? filas.slice(0, visibles) : filas).forEach(function(f) {
-		if (enOfg) return dibujarFilaOfg(lista, f, actuales.length || Object.keys(ocupado).length);
 		var elegido = estaElegido(f.s);
 		var fila = lista.append("div").attr("class", "oferta-fila" + (elegido ? " elegido" : ""));
 		var info = fila.append("div").attr("class", "curso-info");
@@ -543,7 +539,7 @@ function dibujarListaOferta() {
 	}
 	if (!filas.length) {
 		lista.append("p").attr("class", "vacio").text("No hay ramos que coincidan." +
-			(soloCalzan ? " Desmarca «Solo sin topes» para ver el resto." : soloPuedo && !enOfg ? " Desmarca «Solo los que puedo tomar» para ver el resto." : ""));
+			(soloCalzan ? " Desmarca «Solo sin topes» para ver el resto." : soloPuedo ? " Desmarca «Solo los que puedo tomar» para ver el resto." : ""));
 	}
 	lista.node().scrollTop = scroll;
 }
@@ -564,6 +560,7 @@ function dibujarHorario() {
 	dibujarAvancePlan(ramos);
 	dibujarTopes(ramos, topes);
 	dibujarElegidos(ramos);
+	dibujarOfg();
 	dibujarSemana(ramos);
 	dibujarEvaluaciones(ramos, topes);
 	dibujarOpciones();
@@ -693,10 +690,11 @@ function dibujarElegidos(ramos) {
 			tarjeta.append("div").attr("class", "curso-req").text(bloquesTexto(r.sec.h));
 		} else {
 			if (r.ofg && ofgDeReferencia()) tarjeta.append("div").attr("class", "curso-nota").text("Horario de " + OFG.periodo + ", solo de referencia.");
+			if (r.ofg && !r.sec.h.length) tarjeta.append("div").attr("class", "curso-nota").text("Buscacursos no muestra su horario, así que no podemos avisarte si topa.");
 			var sel = tarjeta.append("select").attr("aria-label", "Sección de " + r.nombre);
 			(r.ofg ? ofgs[r.sigla] : r.curso).s.forEach(function(sec) {
 				var graves = menosTopes(r.sigla, [sec], otros).graves;
-				var txt = "Sec. " + sec.n + " · " + (bloquesTexto(sec.h) || (r.ofg ? "sin horario fijo" : "horario por fijar")) +
+				var txt = "Sec. " + sec.n + " · " + (bloquesTexto(sec.h) || (r.ofg ? "sin horario en Buscacursos" : "horario por fijar")) +
 					(sec.a.length ? " · ay. " + bloquesTexto(sec.a) : "") + (sec.p ? " · " + sec.p : "") + (sec.i ? " · en inglés" : "");
 				sel.append("option").attr("value", sec.n).text((graves ? "⚠ " : "") + txt);
 			});

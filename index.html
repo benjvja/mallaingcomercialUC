@@ -10,7 +10,7 @@
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-	<link rel="stylesheet" href="estilos.css?v=16">
+	<link rel="stylesheet" href="estilos.css?v=17">
 	<link rel="stylesheet" href="votos.css?v=2">
 </head>
 <body>
@@ -168,12 +168,8 @@
 						<button type="button" class="oferta-btn" data-filtro="malla">Malla</button>
 						<button type="button" class="oferta-btn" data-filtro="minor">Minor</button>
 						<button type="button" class="oferta-btn" data-filtro="optativos">Optativos</button>
-						<button type="button" class="oferta-btn" data-filtro="ofg">OFG</button>
 						<button type="button" class="oferta-btn" data-filtro="todos">Todos</button>
-					</div>
-					<div id="oferta-areas" style="display:none">
-						<p id="nota-ofg" class="curso-nota"></p>
-						<select id="area-ofg" aria-label="Área de Formación General"></select>
+						<button type="button" id="btn-ir-ofg" aria-label="Ver los OFG, más abajo">OFG ↓</button>
 					</div>
 					<div class="filtros">
 						<input type="search" id="oferta-buscar" placeholder="Nombre, sigla o profesor" aria-label="Buscar ramo">
@@ -217,6 +213,18 @@
 						<div id="horario-elegidos"></div>
 					</div>
 				</div>
+			</div>
+
+			<div id="panel-ofg" class="vidrio panel">
+				<h2>OFG que puedes tomar</h2>
+				<p id="nota-ofg" class="nota-panel"></p>
+				<div id="ofg-areas" role="group" aria-label="Área de Formación General"></div>
+				<div class="filtros">
+					<input type="search" id="ofg-buscar" placeholder="Nombre, sigla o profesor" aria-label="Buscar OFG">
+					<label><input type="checkbox" id="ofg-campus"> Solo San Joaquín u online</label>
+					<label><input type="checkbox" id="ofg-todos"> Mostrar también los que topan</label>
+				</div>
+				<div id="ofg-lista"></div>
 			</div>
 
 			<div id="panel-opciones" class="vidrio panel">
@@ -384,7 +392,7 @@
 		<footer>
 			Basado en el diagrama curricular oficial de Ingeniería Comercial UC, Admisión 2024 (versión septiembre 2026),
 			en los listados de minors y optativos de la Facultad (actualización 05-11-2026) y en su Material Docente 1-2027.
-			Los NRC son los de Buscacursos 2027-1. Los OFG son los de Buscacursos 2026-2, según el listado público CursosUC de R1p0ff en GitHub.
+			Los NRC y los OFG son los de Buscacursos 2027-1, al 29 de diciembre de 2026.
 			En el semestre VI se puede tomar Estrategia Competitiva o Competencia y Mercado; se muestra la que exige cada mención.
 			Proyecto no oficial: revisa siempre tu avance curricular en el portal UC.
 			<div class="firma vidrio">
@@ -396,24 +404,24 @@
 	</div>
 
 	<script src="d3.min.js"></script>
-	<script src="data.js?v=16"></script>
-	<script src="minors.js?v=16"></script>
-	<script src="oferta.js?v=16"></script>
-	<script src="ofg.js?v=16"></script>
-	<script src="ramos.js?v=16"></script>
-	<script src="planner.js?v=16"></script>
-	<script src="profes.js?v=16"></script>
-	<script src="evaluaciones.js?v=16"></script>
-	<script src="horario.js?v=16"></script>
-	<script src="formacion.js?v=16"></script>
-	<script src="ocupado.js?v=16"></script>
-	<script src="opciones.js?v=16"></script>
-	<script src="buscacursos.js?v=16"></script>
-	<script src="notas.js?v=16"></script>
-	<script src="compartir.js?v=16"></script>
-	<script src="pdf.js?v=16"></script>
-	<script src="modelo.js?v=16"></script>
-	<script src="canvas.js?v=16"></script>
-	<script src="votos.js?v=16"></script>
+	<script src="data.js?v=17"></script>
+	<script src="minors.js?v=17"></script>
+	<script src="oferta.js?v=17"></script>
+	<script src="ofg.js?v=17"></script>
+	<script src="ramos.js?v=17"></script>
+	<script src="planner.js?v=17"></script>
+	<script src="profes.js?v=17"></script>
+	<script src="evaluaciones.js?v=17"></script>
+	<script src="horario.js?v=17"></script>
+	<script src="formacion.js?v=17"></script>
+	<script src="ocupado.js?v=17"></script>
+	<script src="opciones.js?v=17"></script>
+	<script src="buscacursos.js?v=17"></script>
+	<script src="notas.js?v=17"></script>
+	<script src="compartir.js?v=17"></script>
+	<script src="pdf.js?v=17"></script>
+	<script src="modelo.js?v=17"></script>
+	<script src="canvas.js?v=17"></script>
+	<script src="votos.js?v=17"></script>
 </body>
 </html>

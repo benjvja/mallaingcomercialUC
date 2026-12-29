@@ -18,12 +18,23 @@ function leerOpciones() {
 	} else { // horario guardado antes de que existieran las opciones
 		opciones.lista.A = { elegidos: leerJSON("malla_horario", []), otros: leerJSON("malla_horario_otros", []) };
 	}
+	var fuera = {}; // OFG guardados que ya no se dictan
 	LETRAS.forEach(function(l) {
 		var o = opciones.lista[l] = opciones.lista[l] || { elegidos: [], otros: [] };
 		o.elegidos = o.elegidos.filter(function(e) { return seccion(e.s, e.n); });
 		// los OFG se leen de nuevo del catálogo: al cambiar de semestre cambian su horario y su NRC
-		o.otros = o.otros.map(function(x) { return x.ofg ? ramoOfg(x.ofg.s, x.ofg.n) : x; }).filter(Boolean);
+		o.otros = o.otros.map(function(x) {
+			if (!x.ofg) return x;
+			var c = ofgs[x.ofg.s];
+			if (!c) fuera[x.nombre] = true;
+			return c && (ramoOfg(x.ofg.s, x.ofg.n) || ramoOfg(x.ofg.s, c.s[0].n));
+		}).filter(Boolean);
 	});
+	fuera = Object.keys(fuera);
+	if (fuera.length) {
+		guardarOpciones();
+		mostrarMensaje("Sacamos de tus opciones " + fuera.join(", ") + ": no " + (fuera.length === 1 ? "aparece" : "aparecen") + " en los OFG de " + OFG.periodo + ".");
+	}
 	horario = opciones.lista[opciones.activa];
 	nrcs = leerJSON("malla_nrc", {});
 }
