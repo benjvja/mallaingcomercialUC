@@ -94,7 +94,7 @@ function abiertos() {
 function foto() {
 	return JSON.stringify({
 		aprobados: Array.from(estado.aprobados), cursando: Array.from(estado.cursando), plan: estado.plan,
-		minor: estado.minor, cursosMinor: estado.cursosMinor, elegidos: horario.elegidos, otros: horario.otros
+		minor: estado.minor, cursosMinor: estado.cursosMinor, opciones: opciones
 	});
 }
 
@@ -105,8 +105,8 @@ function restaurar(texto) {
 	estado.plan = f.plan;
 	estado.minor = f.minor;
 	estado.cursosMinor = f.cursosMinor;
-	horario.elegidos = f.elegidos;
-	horario.otros = f.otros;
+	opciones = f.opciones;
+	horario = opciones.lista[opciones.activa];
 	actualizarControles();
 	dibujarMalla();
 }

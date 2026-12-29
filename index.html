@@ -10,7 +10,7 @@
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-	<link rel="stylesheet" href="estilos.css?v=12">
+	<link rel="stylesheet" href="estilos.css?v=13">
 	<link rel="stylesheet" href="votos.css?v=2">
 </head>
 <body>
@@ -130,6 +130,7 @@
 		<section id="vista-horario" aria-label="Tomar ramos">
 			<div class="horario-barra vidrio">
 				<div class="horario-titulo">
+					<div id="opciones-pestanas" class="segmentado" role="group" aria-label="Opción que estás armando"></div>
 					<h2 id="horario-resumen"></h2>
 					<button type="button" class="horario-estado chip"></button>
 					<span id="horario-exceso"></span>
@@ -137,8 +138,8 @@
 				<div class="botones">
 					<button type="button" id="btn-traer-plan" class="vidrio-btn primario"></button>
 					<button type="button" id="btn-secciones" class="vidrio-btn primario necesita-ramos">Buscar secciones sin topes</button>
-					<button type="button" id="btn-ics" class="vidrio-btn necesita-ramos">Llevar pruebas a mi calendario</button>
-					<button type="button" id="btn-vaciar" class="vidrio-btn peligro necesita-ramos">Vaciar</button>
+					<button type="button" class="btn-pdf vidrio-btn necesita-ramos">Calendario en PDF</button>
+					<button type="button" id="btn-vaciar" class="vidrio-btn sutil peligro necesita-ramos">Vaciar</button>
 				</div>
 			</div>
 
@@ -171,13 +172,13 @@
 				</div>
 
 				<div class="horario-principal">
-					<div id="horario-vacio" class="vidrio">
-						<strong>Agrega ramos para armar tu horario.</strong>
-						Vas a ver tu semana, todas tus pruebas y exámenes, y los topes entre ellos.
-						La lista muestra solo lo que puedes tomar según lo que marcaste en Mi malla.
-					</div>
+					<ol id="horario-vacio" class="pasos">
+						<li><strong>Agrega tus ramos</strong>Salen solo los que puedes tomar según Mi malla.</li>
+						<li><strong>Guarda opciones A, B y C</strong>Si se acaba un cupo en Banner, ya tienes la siguiente con sus NRC.</li>
+						<li><strong>Imprime tu semestre</strong>Baja un PDF con tu semana y una hoja por mes.</li>
+					</ol>
 					<div id="topes" class="vidrio" aria-live="polite"></div>
-					<div id="panel-semana" class="vidrio panel necesita-ramos">
+					<div id="panel-semana" class="vidrio panel">
 						<h2>Tu semana</h2>
 						<p class="nota-panel clave-semana"><span class="clave-clase"></span> Clase <span class="clave-ayu"></span> Ayudantía</p>
 						<div id="avance-plan"></div>
@@ -190,11 +191,39 @@
 				</div>
 			</div>
 
-			<div class="vidrio panel necesita-ramos">
-				<h2>Pruebas y exámenes</h2>
-				<p class="nota-panel">P es prueba, C control y Ex examen. <strong id="por-fijar"></strong></p>
-				<div id="calendario"></div>
-				<ul id="agenda"></ul>
+			<div id="panel-opciones" class="vidrio panel">
+				<div class="panel-cab">
+					<h2>Tus opciones para inscribir</h2>
+					<div class="botones">
+						<a class="vidrio-btn" href="https://buscacursos.uc.cl/" target="_blank" rel="noopener">Buscar los NRC</a>
+						<button type="button" id="btn-pdf-opciones" class="vidrio-btn primario">Opciones en PDF</button>
+					</div>
+				</div>
+				<p class="nota-panel">
+					Si en Banner se acaba el cupo de una, pasas a la siguiente. Pon primero lo que más te importa: toca el número para subir un ramo.
+					El NRC de cada sección sale en Buscacursos; escríbelo una vez y queda guardado aquí.
+				</p>
+				<div id="opciones"></div>
+			</div>
+
+			<div id="panel-evaluaciones" class="vidrio panel necesita-ramos">
+				<div class="panel-cab">
+					<h2>Pruebas y exámenes</h2>
+					<div class="botones">
+						<button type="button" class="btn-pdf vidrio-btn primario">Descargar semestre en PDF</button>
+						<button type="button" id="btn-pdf-mes" class="vidrio-btn"></button>
+						<button type="button" id="btn-ics" class="vidrio-btn">Calendario digital (.ics)</button>
+					</div>
+				</div>
+				<div id="meses" class="segmentado" role="group" aria-label="Mes"></div>
+				<div class="evaluaciones">
+					<div>
+						<div id="calendario"></div>
+						<p id="notas-mes" class="mes-notas"></p>
+					</div>
+					<ul id="agenda"></ul>
+				</div>
+				<p id="por-fijar"></p>
 				<p class="nota-panel">
 					Fechas del Material Docente <span class="periodo-oferta"></span> de la Facultad. Puede haber controles en cualquier clase o ayudantía.
 					La Facultad no toma evaluaciones en otro horario por topes, así que confirma todo en la intranet y en Buscacursos antes de inscribir.
@@ -262,14 +291,16 @@
 	</div>
 
 	<script src="d3.min.js"></script>
-	<script src="data.js?v=12"></script>
-	<script src="minors.js?v=12"></script>
-	<script src="oferta.js?v=12"></script>
-	<script src="ramos.js?v=12"></script>
-	<script src="planner.js?v=12"></script>
-	<script src="horario.js?v=12"></script>
-	<script src="modelo.js?v=12"></script>
-	<script src="canvas.js?v=12"></script>
-	<script src="votos.js?v=12"></script>
+	<script src="data.js?v=13"></script>
+	<script src="minors.js?v=13"></script>
+	<script src="oferta.js?v=13"></script>
+	<script src="ramos.js?v=13"></script>
+	<script src="planner.js?v=13"></script>
+	<script src="horario.js?v=13"></script>
+	<script src="opciones.js?v=13"></script>
+	<script src="pdf.js?v=13"></script>
+	<script src="modelo.js?v=13"></script>
+	<script src="canvas.js?v=13"></script>
+	<script src="votos.js?v=13"></script>
 </body>
 </html>
