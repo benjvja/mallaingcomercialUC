@@ -84,9 +84,9 @@ h1 .suave { display: block; color: var(--tinta-3); }
 	top: 8px;
 	z-index: 30;
 	display: grid;
-	grid-template-columns: repeat(4, 1fr);
+	grid-template-columns: repeat(5, 1fr);
 	gap: 4px;
-	max-width: 760px;
+	max-width: 860px;
 	margin: 0 auto;
 	padding: 5px;
 	border-radius: 18px;
@@ -108,6 +108,7 @@ h1 .suave { display: block; color: var(--tinta-3); }
 	cursor: pointer;
 }
 .vista-btn:hover { color: var(--tinta); }
+.vista-btn .periodo-oferta { white-space: nowrap; }
 .vista-btn.activo { background: #fff; color: var(--tinta); box-shadow: 0 3px 0 var(--canto), 0 8px 14px -4px rgba(25, 38, 80, 0.3); transform: translateY(-2px); }
 
 /* ----- botones ----- */
@@ -831,7 +832,7 @@ a.vidrio-btn { display: inline-flex; align-items: center; justify-content: cente
 
 /* ----- compartir y mirar la malla de otra persona ----- */
 .avance > .btn-compartir { margin-top: 14px; }
-.recibida .btn-compartir, .recibida .vista-btn[data-vista=notas], .recibida #btn-ocupado, .recibida #partida { display: none !important; }
+.recibida .btn-compartir, .recibida .vista-btn[data-vista=notas], .recibida .vista-btn[data-vista=profes], .recibida #btn-ocupado, .recibida #partida { display: none !important; }
 .recibida .mando { grid-template-columns: repeat(3, 1fr); }
 #recibida { position: sticky; top: 0; z-index: 40; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; padding: 10px 16px; background: #2b3a5c; color: #fff; font-size: 14.5px; }
 #recibida p { margin: 0; font-weight: 600; }
@@ -924,8 +925,8 @@ body:not(.en-plan) #egreso { display: none !important; }
 /* ----- mis notas ----- */
 #vista-notas { display: none; max-width: 1060px; margin: 0 auto; }
 body.en-notas #vista-notas { display: block; }
-body.en-notas #ajustes, body.en-notas #panel-profes, body.en-notas #panel-minor, body.en-notas #partida { display: none !important; }
-body.en-notas .malla-panel { position: absolute; left: 0; visibility: hidden; height: 0; width: 100%; padding: 0; margin: 0; overflow: hidden; }
+body:is(.en-notas, .en-profes) :is(#ajustes, #panel-minor, #partida) { display: none !important; }
+body:is(.en-notas, .en-profes) .malla-panel { position: absolute; left: 0; visibility: hidden; height: 0; width: 100%; padding: 0; margin: 0; overflow: hidden; }
 #vista-notas > .panel { margin-top: 14px; }
 #vista-notas h2 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
 #vista-notas .panel > .nota-panel { margin: 4px 0 0; font-size: 13.5px; }
@@ -1004,9 +1005,8 @@ body.en-notas .malla-panel { position: absolute; left: 0; visibility: hidden; he
 	#recibida { position: static; }
 }
 
-/* ----- notas de profes (WikiComercial) ----- */
+/* ----- notas de profes ----- */
 .fila-notas { margin: 6px 0; }
 .notas-profe { display: inline-flex; flex-wrap: wrap; gap: 5px; }
 .nota-profe { padding: 3px 9px; border-radius: 8px; font-size: 12px; font-weight: 600; line-height: 1.45; color: #7a4b00; background: #fbf0d6; text-decoration: none; }
-.nota-profe:hover { background: #f6e4b8; }
 .oferta .fuente-notas { margin: 10px 0 14px; }

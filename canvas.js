@@ -28,7 +28,7 @@ function leerJSON(key, porDefecto) {
 }
 
 function vistaValida(v) {
-	return v === "plan" || v === "horario" || v === "notas" ? v : "oficial";
+	return v === "plan" || v === "horario" || v === "notas" || v === "profes" ? v : "oficial";
 }
 
 var estado = {
@@ -502,7 +502,7 @@ function ocultarLineas() {
 
 // Lleva a un ramo de la malla y lo destaca (desde el modelo 3D)
 function irARamo(sigla) {
-	if (estado.vista === "horario" || estado.vista === "notas") elegirVista("oficial");
+	if (["horario", "notas", "profes"].indexOf(estado.vista) >= 0) elegirVista("oficial");
 	var nodo = all_ramos[sigla] && all_ramos[sigla].nodo();
 	if (!nodo) return;
 	var suave = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
@@ -673,7 +673,7 @@ function elegirMinor(m) {
 
 // El listado está debajo de la malla
 function irACursosMinor() {
-	if (estado.vista === "horario" || estado.vista === "notas") elegirVista("oficial");
+	if (["horario", "notas", "profes"].indexOf(estado.vista) >= 0) elegirVista("oficial");
 	irA(document.getElementById("panel-minor"));
 }
 
@@ -692,6 +692,7 @@ function actualizarControles() {
 	d3.select("body").classed("en-malla", estado.vista === "oficial");
 	d3.select("body").classed("en-horario", estado.vista === "horario");
 	d3.select("body").classed("en-notas", estado.vista === "notas");
+	d3.select("body").classed("en-profes", estado.vista === "profes");
 	document.getElementById("periodo-actual").value = estado.periodoActual;
 	document.getElementById("max-creditos").value = estado.maxCreditos;
 }
