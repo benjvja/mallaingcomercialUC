@@ -21,7 +21,7 @@ const LICENCIATURA_BASE = {
     ["Comportamiento Organizacional", "EAA1110", 10, "ADMIN"],
     ["Integridad Académica en la UC", "VRA4000", 0, "REQ"],
     ["Examen de Comunicación Escrita", "VRA100C", 0, "REQ"],
-    ["English Placement Test ALTE 2", "VRA2010", 0, "REQ"]
+    ["English Placement Test ALTE 2", "VRA2010", 0, "ING"]
   ],
   s2: [
     ["Probabilidad y Estadística", "EAA1510", 10, "ADMIN", [], ["MAT1620"]],
@@ -29,7 +29,7 @@ const LICENCIATURA_BASE = {
     ["Cálculo II", "MAT1620", 10, "OTRAS", ["MAT1610"]],
     ["Introducción a la Macroeconomía", "EAE1210", 10, "ECON", ["EAE1110"]],
     ["Filosofía: ¿Para qué?", "FIL2001", 10, "FG"],
-    ["English Test (Sufficiency ALTE 3)", "VRA3010", 0, "REQ"]
+    ["English Test (Sufficiency ALTE 3)", "VRA3010", 0, "ING"]
   ],
   s3: [
     ["Inferencia Estadística", "EAA1520", 10, "ADMIN", ["EAA1510"]],
@@ -138,6 +138,7 @@ const SECTORES = {
   OPM:   ["#a394d6", "Optativo de Prof. ó Minor"],
   OPT:   ["#9aa2b1", "Optativo de la Mención"],
   REQ:   ["#b9bfca", "Otros requisitos"],
+  ING:   ["#b3b765", "Inglés"],
   MINOR: ["#d58fae", "Curso de Minor elegido"]
 };
 

@@ -1,14 +1,17 @@
 /*
  * Compartir la malla por link: todo va dentro del mismo link (después del #), no pasa por ningún servidor.
- * Nunca lleva las notas ni las horas ocupadas.
+ * Nunca lleva las notas, las horas ocupadas ni los resultados de inglés.
  * Al abrir un link se mira la malla de la otra persona sin tocar la propia (soloVer, en canvas.js).
  */
 var mia = null; // foto de mi malla mientras miro la de otra persona
 
 function datosParaCompartir(nombre, conHorario) {
+	function sinEuc(s) { return !esEuc(s); }
+	var plan = {};
+	Object.keys(estado.plan).filter(sinEuc).forEach(function(s) { plan[s] = estado.plan[s]; });
 	var d = {
-		v: 1, q: nombre, m: estado.mencion, i: estado.minor, k: cursosElegidos(), a: Array.from(estado.aprobados), c: Array.from(estado.cursando),
-		p: estado.plan, f: estado.areasFG, s: estado.periodoActual, x: estado.maxCreditos
+		v: 1, q: nombre, m: estado.mencion, i: estado.minor, k: cursosElegidos(), a: Array.from(estado.aprobados).filter(sinEuc), c: Array.from(estado.cursando).filter(sinEuc),
+		p: plan, f: estado.areasFG, s: estado.periodoActual, x: estado.maxCreditos
 	};
 	if (conHorario) {
 		d.o = {};
@@ -142,6 +145,8 @@ function usarRecibida() {
 	// mis notas y mis horas ocupadas siguen siendo las mías
 	nueva.notas = propia.notas;
 	nueva.ocupado = propia.ocupado;
+	nueva.ingles = propia.ingles;
+	["aprobados", "cursando"].forEach(function(l) { nueva[l] = nueva[l].concat(propia[l].filter(esEuc)); });
 	restaurar(JSON.stringify(nueva));
 	mostrarMensaje("Listo, ahora esta es tu malla.", "Deshacer", function() { restaurar(antes); });
 }

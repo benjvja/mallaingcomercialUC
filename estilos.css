@@ -342,6 +342,46 @@ body.resaltar.en-malla .ramo.aprobado, body.resaltar.en-malla .ramo.bloqueado { 
 #mensaje.abierto { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
 #mensaje button { min-height: 36px; padding: 6px 12px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.16); font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 
+/* tests de inglés que ya no están pendientes */
+.ramo.cerrado { --alto: 1px; --cara: #f1f2f6; --lado: #d3d8e3; color: var(--tinta-2); }
+.ramo.cerrado .ramo-icono { opacity: 0.55; }
+
+/* ----- ruta de inglés ----- */
+#panel-ingles { margin-top: 14px; padding: 22px; }
+#panel-ingles h2 { margin: 0 0 4px; font-size: 22px; letter-spacing: -0.02em; }
+#ingles-ahora { margin: 0 0 16px; font-size: 15px; line-height: 1.5; color: var(--tinta-2); max-width: 70ch; }
+#ingles-pasos { list-style: none; display: flex; gap: 20px; margin: 0; padding: 0; }
+#ingles-pasos li { position: relative; flex: 0 1 128px; min-width: 0; }
+#ingles-pasos li + li::before { content: ""; position: absolute; left: -20px; top: 50%; width: 20px; height: 2px; background: #c3c9d6; }
+.paso-ingles { display: flex; flex-direction: column; gap: 2px; width: 100%; height: 100%; min-height: 78px; padding: 10px 11px; border: 0; border-radius: 13px; text-align: left; font-size: 12.5px; line-height: 1.25; color: var(--tinta-2); background: #e6e9f0; }
+button.paso-ingles { cursor: pointer; }
+.paso-ingles strong { font-size: 13.5px; letter-spacing: -0.01em; color: var(--tinta); }
+.paso-ingles em { margin-top: auto; padding-top: 4px; font-style: normal; font-weight: 600; }
+.hecho .paso-ingles { color: var(--tinta); background: #e6e8c9; box-shadow: 0 3px 0 #bcc07a; }
+.toca .paso-ingles { background: #fff; box-shadow: inset 0 0 0 2px var(--azul), 0 4px 0 var(--azul-canto); }
+.toca .paso-ingles em { color: #2f58a3; }
+.cerrado .paso-ingles { background: #f1f2f6; box-shadow: inset 0 0 0 1px #d3d8e3; }
+.quizas .paso-ingles, .meta .paso-ingles { background: none; box-shadow: inset 0 0 0 1.5px #ccd2de; }
+#ingles-resultado:not(:empty) { margin-top: 18px; }
+.ingles-pregunta p { margin: 0 0 9px; font-size: 14px; color: var(--tinta-2); }
+.ingles-pregunta .ingles-titulo { font-weight: 650; color: var(--tinta); }
+.botones-ingles { display: flex; flex-wrap: wrap; gap: 10px 8px; margin-bottom: 14px; }
+#panel-ingles details { margin-top: 14px; font-size: 14px; line-height: 1.5; }
+#panel-ingles summary { width: fit-content; font-weight: 600; cursor: pointer; }
+#panel-ingles details ul { margin: 14px 0 0; padding-left: 18px; color: var(--tinta-2); max-width: 78ch; }
+.ingles-tablas { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 48px; margin-top: 12px; }
+.ingles-tablas caption { padding-bottom: 4px; text-align: left; font-weight: 650; }
+.ingles-tablas table { border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.ingles-tablas td { padding: 4px 22px 4px 0; border-top: 1px solid #dfe3eb; }
+@media (max-width: 1100px) {
+	#ingles-pasos { flex-direction: column; gap: 10px; max-width: 460px; }
+	#ingles-pasos li { flex: none; }
+	#ingles-pasos li + li::before { left: 22px; top: -10px; width: 2px; height: 10px; }
+	.paso-ingles { flex-direction: row; align-items: center; gap: 8px; min-height: 46px; }
+	.paso-ingles em { margin: 0 0 0 auto; padding: 0; }
+}
+body.en-horario #panel-ingles, body.en-notas #panel-ingles { display: none !important; }
+
 /* ----- panel del minor ----- */
 #panel-minor { margin-top: 14px; padding: 22px; }
 #panel-minor h2 { margin: 0 0 4px; font-size: 22px; letter-spacing: -0.02em; }

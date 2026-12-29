@@ -41,7 +41,10 @@ var ABREVIATURAS = [
 	[/^Contabilidad de Costos$/, "Costos"],
 	[/Contabilidad/, "Conta"],
 	[/Inferencia Estadística/, "Inferencia"],
-	[/Formación General/, "FG"]
+	[/Formación General/, "FG"],
+	[/^Curso de (inglés|salida) /, ""],
+	[/^English Placement Test.*$/, "Diagnóstico"],
+	[/^English Test.*$/, "TOEIC"]
 ];
 function nombreCorto(nombre) {
 	return ABREVIATURAS.reduce(function(n, a) { return n.replace(a[0], a[1]); }, nombre);
@@ -64,6 +67,7 @@ function Ramo(nombre, sigla, creditos, sector, prer, id, colorBySector, coreq) {
 	this.id = id;
 	this.color = (colorBySector[sector] || ["#8e8e93"])[0];
 	this.reqFn = null;   // función opcional que reemplaza la revisión de prerrequisitos
+	this.cerrado = "";   // test de inglés que ya no está pendiente: "Reprobado" o "No hace falta"
 	this.reqTexto = "";  // texto de requisitos para mostrar (cursos de minor)
 	var approved = false;
 	var cursando = false;
@@ -115,6 +119,9 @@ function Ramo(nombre, sigla, creditos, sector, prer, id, colorBySector, coreq) {
 			voz = "planificado antes de cumplir sus requisitos";
 		} else if (approved) {
 			voz = "aprobado";
+		} else if (self.cerrado) {
+			nota = self.cerrado;
+			voz = nota.toLowerCase();
 		} else if (cursando) {
 			nota = enPlan ? "" : "Cursando";
 			voz = "cursando";
@@ -124,12 +131,16 @@ function Ramo(nombre, sigla, creditos, sector, prer, id, colorBySector, coreq) {
 		} else if (bloqueado && !enPlan) {
 			nota = "Falta " + nombreCorto(faltan[0]) + (faltan.length > 1 ? " +" + (faltan.length - 1) : "");
 			voz = "bloqueado, falta " + faltan.join(", ");
+		} else if (estado.ingles.r.indexOf(self.sigla) !== -1) {
+			nota = "Por repetir";
+			voz = "reprobado, por repetir";
 		} else if (!enPlan) {
 			voz = "lo puedes tomar";
 		}
 		ramo.classed("aprobado", approved)
 			.classed("cursando", cursando)
 			.classed("bloqueado", bloqueado && !enPlan)
+			.classed("cerrado", !!self.cerrado)
 			.classed("con-aviso", aviso)
 			.classed("con-plan", !!plan)
 			.attr("aria-pressed", modoClick === "cursando" ? cursando : approved)
@@ -166,8 +177,8 @@ function Ramo(nombre, sigla, creditos, sector, prer, id, colorBySector, coreq) {
 
 	this.verifyPrer = function() {
 		var cumple = cumplePrer(self, siglasAprobadas());
-		bloqueado = !cumple && !approved && !cursando;
-		disponible = cumple && !approved && !cursando;
+		bloqueado = !cumple && !approved && !cursando && !self.cerrado;
+		disponible = cumple && !approved && !cursando && !self.cerrado;
 	};
 
 	this.isApproved = function() { return approved; };

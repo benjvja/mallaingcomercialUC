@@ -51,6 +51,7 @@ function hechosAntesDe(n) {
 function periodoDe(sigla) {
 	if (estado.aprobados.has(sigla)) return -1;
 	if (estado.cursando.has(sigla)) return 0;
+	if (all_ramos[sigla] && all_ramos[sigla].cerrado) return -1; // nada que planificar
 	if (estado.plan[sigla] !== undefined) return estado.plan[sigla];
 	return null; // sin planificar
 }
@@ -149,7 +150,7 @@ function mesDeEgreso(n, corto) {
 
 var CARGAS_EGRESO = [40, 50, 60];
 function dibujarEgreso() {
-	var listo = Object.keys(all_ramos).every(function(k) { return all_ramos[k].isApproved(); });
+	var listo = Object.keys(all_ramos).every(function(k) { return all_ramos[k].isApproved() || all_ramos[k].cerrado; });
 	var n = listo ? null : simularEgreso(estado.maxCreditos, false);
 	d3.select("#stat-egreso-caja").style("display", n === null ? "none" : null);
 	if (n !== null) d3.select("#stat-egreso").text(mesDeEgreso(n, true));
@@ -270,7 +271,8 @@ function aprobarConRequisitos(r) {
 	if (!r.isApproved()) r.approveRamo(true);
 }
 
-function abrirPopover(r) {
+// ancla: junto a qué se abre, si no es el bloque de la malla
+function abrirPopover(r, ancla) {
 	var pop = d3.select("#popover").html("");
 	ramoDelPopover = r;
 	var actual = periodoDe(r.sigla);
@@ -295,7 +297,10 @@ function abrirPopover(r) {
 	dato("Se puede tomar junto con", r.coreq.map(resolverPrer).filter(Boolean), true);
 	dato("Abre", ramosQueAbre(r.sigla), false);
 	dibujarAreas(pop, r);
-	pop.append("div").attr("class", "pop-titulo").text("¿Cuándo lo tomas?");
+	var esTest = esTestIngles(r.sigla);
+	if (esTest) dibujarPreguntaTest(pop, r.sigla, "pop");
+	if (!r.cerrado && !(esTest && actual === -1)) {
+	pop.append("div").attr("class", "pop-titulo").text(esTest ? "¿Cuándo lo rindes?" : "¿Cuándo lo tomas?");
 	var grid = pop.append("div").attr("class", "pop-grid");
 	var ultimo = 1;
 	Object.keys(all_ramos).forEach(function(k) { var p = periodoDe(k); if (p > ultimo) ultimo = p; });
@@ -312,13 +317,18 @@ function abrirPopover(r) {
 	var acciones = pop.append("div").attr("class", "pop-acciones");
 	acciones.append("button").attr("type", "button")
 		.attr("class", "vidrio-btn" + (actual === 0 ? " activo-azul" : ""))
-		.text("Cursando ahora")
+		.text(esTest ? "Este semestre" : "Cursando ahora")
 		.on("click", function() { asignarPeriodo(r, 0); });
-	acciones.append("button").attr("type", "button")
+	if (!esTest) acciones.append("button").attr("type", "button")
 		.attr("class", "vidrio-btn" + (actual === -1 ? " activo" : ""))
 		.text(faltan.length ? "Aprobado igual" : "Aprobado")
 		.on("click", function() { asignarPeriodo(r, -1); });
-	if (faltan.length && requisitosDe(r).length) {
+	if (esEuc(r.sigla) && actual !== -1) {
+		acciones.append("button").attr("type", "button").attr("class", "vidrio-btn")
+			.text(estado.ingles.r.indexOf(r.sigla) !== -1 ? "Ya no está por repetir" : "Lo reprobé")
+			.on("click", function() { alternarReprobado(r.sigla); });
+	}
+	if (!esTest && faltan.length && requisitosDe(r).length) {
 		acciones.append("button").attr("type", "button").attr("class", "vidrio-btn")
 			.text("Aprobado, con sus requisitos")
 			.on("click", function() {
@@ -351,12 +361,13 @@ function abrirPopover(r) {
 	if (!ok && actual !== -1) {
 		pop.append("div").attr("class", "pop-nota").text("Los semestres en gris son antes de que cumplas sus requisitos.");
 	}
+	}
 
 	// Posicionar cerca del click, sin salirse de la pantalla
 	var nodo = pop.node();
 	pop.classed("abierto", true);
 	var ancho = nodo.offsetWidth, alto = nodo.offsetHeight;
-	var marco = r.nodo().getBoundingClientRect();
+	var marco = (ancla || r.nodo()).getBoundingClientRect();
 	var x = marco.left + marco.width / 2, y = marco.bottom - 6;
 	var left = Math.min(Math.max(12, x - ancho / 2), window.innerWidth - ancho - 12);
 	var top = y + 14;
@@ -391,7 +402,7 @@ function moverRamo(r, n) {
 document.addEventListener("click", function(e) {
 	var pop = document.getElementById("popover");
 	if (!pop || !pop.classList.contains("abierto")) return;
-	if (pop.contains(e.target) || (e.target.closest && e.target.closest(".ramo"))) return;
+	if (pop.contains(e.target) || (e.target.closest && e.target.closest(".ramo, .paso-ingles"))) return;
 	cerrarPopover();
 });
 document.addEventListener("keydown", function(e) { if (e.key === "Escape") cerrarPopover(); });

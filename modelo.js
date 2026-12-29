@@ -119,7 +119,7 @@ var modelo = (function() {
 	}
 
 	function estadoDe(r) {
-		return r.isApproved() ? "aprobado" : r.isCursando() ? "cursando" : r.isBloqueado() ? "bloqueado" : "disponible";
+		return r.isApproved() ? "aprobado" : r.isCursando() ? "cursando" : r.isBloqueado() || r.cerrado ? "bloqueado" : "disponible";
 	}
 
 	function buscar(ev) {

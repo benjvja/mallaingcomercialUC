@@ -44,6 +44,8 @@ var estado = {
 	plan: leerJSON("malla_plan", {}),
 	// área de cada espacio de Formación General: { FG1: "ART", ... }
 	areasFG: leerJSON("malla_areas_fg", {}),
+	// resultados de los tests de inglés (ver ingles.js)
+	ingles: revisarIngles(leerJSON("malla_ingles", {})),
 	// "oficial" (malla por semestre curricular), "plan" (mi plan por semestre calendario)
 	// u "horario" (tomar ramos del semestre que viene)
 	vista: vistaValida(storageGet("malla_vista")),
@@ -55,14 +57,14 @@ var estado = {
 var modoClick = "aprobar";
 var resaltarDisponibles = storageGet("malla_resaltar") === "1";
 // Sectores que no se cuentan como "ramos" ni como "disponibles" en el resumen
-var SIN_CONTAR_RAMOS = ["REQ"];
-var SIN_CONTAR_DISPONIBLES = ["REQ", "FG", "OPM", "OPT"];
+var SIN_CONTAR_RAMOS = ["REQ", "ING"];
+var SIN_CONTAR_DISPONIBLES = ["REQ", "ING", "FG", "OPM", "OPT"];
 
 function clickRamo(r) {
 	var ev = d3.event;
 	cerrarPopover();
 	// Un ramo con requisitos pendientes no se marca de una: primero se muestra qué falta
-	if (estado.vista === "plan" || modoClick === "planificar" || r.isBloqueado()) {
+	if (estado.vista === "plan" || modoClick === "planificar" || esTestIngles(r.sigla) || r.isBloqueado()) {
 		abrirPopover(r);
 		if (ev) ev.stopPropagation();
 		return;
@@ -77,7 +79,7 @@ function clickRamo(r) {
 		}
 		var despues = abiertos();
 		var nuevos = despues.filter(function(k) { return antes.indexOf(k) === -1 && k !== r.sigla; });
-		var cerrados = antes.filter(function(k) { return despues.indexOf(k) === -1 && k !== r.sigla; });
+		var cerrados = antes.filter(function(k) { return despues.indexOf(k) === -1 && all_ramos[k] && k !== r.sigla; });
 		function nombres(l) {
 			return l.slice(0, 2).map(function(k) { return nombreCorto(all_ramos[k].nombre); }).join(", ") +
 				(l.length > 2 ? " y " + (l.length - 2) + " más" : "");
@@ -98,7 +100,7 @@ function abiertos() {
 function foto() {
 	return JSON.stringify({
 		aprobados: Array.from(estado.aprobados), cursando: Array.from(estado.cursando), plan: estado.plan,
-		mencion: estado.mencion, minor: estado.minor, cursosMinor: estado.cursosMinor, areasFG: estado.areasFG,
+		mencion: estado.mencion, minor: estado.minor, cursosMinor: estado.cursosMinor, areasFG: estado.areasFG, ingles: estado.ingles,
 		periodo: estado.periodoActual, max: estado.maxCreditos, opciones: opciones, ocupado: ocupado, notas: notas
 	});
 }
@@ -112,6 +114,7 @@ function restaurar(texto) {
 	estado.minor = f.minor;
 	estado.cursosMinor = f.cursosMinor;
 	estado.areasFG = f.areasFG;
+	estado.ingles = revisarIngles(f.ingles);
 	estado.periodoActual = f.periodo;
 	estado.maxCreditos = f.max;
 	ocupado = f.ocupado;
@@ -184,6 +187,7 @@ function guardarEstado() {
 	storageSet("malla_plan", JSON.stringify(estado.plan));
 	storageSet("malla_vista", estado.vista);
 	storageSet("malla_areas_fg", JSON.stringify(estado.areasFG));
+	storageSet("malla_ingles", JSON.stringify(estado.ingles));
 	storageSet("malla_periodo", estado.periodoActual);
 	storageSet("malla_max_cr", String(estado.maxCreditos));
 }
@@ -260,9 +264,10 @@ function datosConMinor() {
 			return [c.n, c.s, c.c, "MINOR", [], [], c.r];
 		});
 	});
-	return data;
+	return conRutaDeIngles(data);
 }
 
+var firmaDibujada = ""; // ruta de inglés con que se dibujó la malla
 function dibujarMalla() {
 	var data = datosConMinor(),
 		colorBySector = colorSets[estado.mencion],
@@ -282,19 +287,21 @@ function dibujarMalla() {
 		return parseInt(a.slice(1), 10) - parseInt(b.slice(1), 10);
 	});
 
-	var id = 1;
+	var id = 1, cerrados = rutaIngles().cerrados;
+	firmaDibujada = firmaIngles();
 	semesterKeys.forEach(function(key, iSem) {
 		malla[key] = {};
 		data[key].forEach(function(r) {
 			var nuevo = new Ramo(r[0], r[1], r[2], r[3], r[4], id++, colorBySector, r[5]);
 			nuevo.semestre = iSem + 1;
+			nuevo.cerrado = cerrados[r[1]] || "";
 			if (r[6] !== undefined) {
 				nuevo.reqFn = compilarRequisito(r[6]);
 				nuevo.reqTexto = r[6] || "Sin requisitos";
 			}
 			malla[key][r[1]] = nuevo;
 			all_ramos[r[1]] = nuevo;
-			total_creditos += r[2];
+			if (r[3] !== "ING") total_creditos += r[2]; // el inglés va aparte de los créditos de la malla
 			total_ramos++;
 		});
 	});
@@ -509,7 +516,7 @@ function irAlSemestreEnCurso() {
 	var lienzo = document.querySelector(".canvas"), col = null;
 	if (estado.vista === "oficial") {
 		Object.keys(malla).some(function(k, i) {
-			var falta = Object.keys(malla[k]).some(function(s) { return malla[k][s].creditos && !malla[k][s].isApproved(); });
+			var falta = Object.keys(malla[k]).some(function(s) { return malla[k][s].creditos && !esEuc(s) && !malla[k][s].isApproved(); });
 			if (falta) col = document.querySelectorAll(".columna")[i];
 			return falta;
 		});
@@ -519,7 +526,8 @@ function irAlSemestreEnCurso() {
 
 // Tocar el título de un semestre marca todos sus ramos
 function marcarSemestre(clave) {
-	var ramos = Object.keys(malla[clave]).map(function(k) { return malla[clave][k]; });
+	// el inglés tiene su propia ruta: no se marca junto con el semestre
+	var ramos = Object.keys(malla[clave]).map(function(k) { return malla[clave][k]; }).filter(function(r) { return r.sector !== "ING"; });
 	var nombre = "Semestre " + _s[parseInt(clave.slice(1), 10) - 1];
 	conDeshacer(function() {
 		var todos;
@@ -543,14 +551,22 @@ function actualizar() {
 		var r = all_ramos[k];
 		if (r.isApproved()) estado.aprobados.add(k); else estado.aprobados.delete(k);
 		if (r.isCursando()) estado.cursando.add(k); else estado.cursando.delete(k);
-		if (r.isApproved() || r.isCursando()) delete estado.plan[k];
-		r.verifyPrer();
+		if (r.isApproved() || r.isCursando()) {
+			delete estado.plan[k];
+			estado.ingles.r = estado.ingles.r.filter(function(s) { return s !== k; });
+		}
+	});
+	// aprobar o desmarcar inglés puede cambiar qué cursos quedan en la ruta
+	if (firmaIngles() !== firmaDibujada) { dibujarMalla(); return; }
+	Object.keys(all_ramos).forEach(function(k) {
+		if (all_ramos[k].cerrado) delete estado.plan[k];
+		all_ramos[k].verifyPrer();
 	});
 	resumenPlan();
 	Object.keys(all_ramos).forEach(function(k) { all_ramos[k].pintar(); });
 	d3.selectAll(".col-titulo[data-semestre]").classed("completo", function() {
 		var sem = malla[this.dataset.semestre];
-		return Object.keys(sem).every(function(k) { return sem[k].isApproved(); });
+		return Object.keys(sem).every(function(k) { return sem[k].sector === "ING" || sem[k].isApproved(); });
 	});
 	modelo.actualizar();
 	actualizarResumen();
@@ -558,6 +574,7 @@ function actualizar() {
 	dibujarEgreso();
 	dibujarNotas();
 	dibujarPanelMinor();
+	dibujarIngles();
 	dibujarHorario();
 }
 
@@ -569,7 +586,7 @@ function actualizarResumen() {
 		var contable = SIN_CONTAR_RAMOS.indexOf(r.sector) === -1;
 		if (contable) totalContables++;
 		if (r.isApproved()) {
-			creditos += r.creditos;
+			if (r.sector !== "ING") creditos += r.creditos;
 			if (contable) aprob++;
 		}
 		if (r.isCursando()) { cursando++; crCursando += r.creditos; }
@@ -615,12 +632,12 @@ function avanceRapido(hasta) {
 		Object.keys(malla).forEach(function(sem) {
 			if (parseInt(sem.slice(1), 10) > n) return;
 			Object.keys(malla[sem]).forEach(function(k) {
-				if (!malla[sem][k].isApproved()) malla[sem][k].approveRamo(true);
+				if (!malla[sem][k].isApproved() && malla[sem][k].sector !== "ING") malla[sem][k].approveRamo(true);
 			});
 		});
 		actualizar();
 		irAlSemestreEnCurso();
-		return "Listo, aprobado hasta el semestre " + _s[n - 1] + ". Si debes algún ramo, tócalo para desmarcarlo.";
+		return "Listo, aprobado hasta el semestre " + _s[n - 1] + ". Si debes algún ramo, tócalo para desmarcarlo. El inglés se marca aparte, debajo de la malla.";
 	});
 }
 
@@ -954,6 +971,7 @@ function limpiarRamos() {
 		estado.aprobados.clear();
 		estado.cursando.clear();
 		estado.plan = {};
+		estado.ingles = revisarIngles({});
 		storageSet("bienvenidaVista", "");
 		dibujarMalla();
 		return "Partiste de cero.";
@@ -964,6 +982,7 @@ modelo.iniciar();
 iniciarHorario();
 iniciarNotas();
 iniciarControles();
+iniciarIngles();
 dibujarMalla();
 irAlSemestreEnCurso();
 iniciarCompartir();

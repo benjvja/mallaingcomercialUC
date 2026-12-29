@@ -10,7 +10,7 @@
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-	<link rel="stylesheet" href="estilos.css?v=17">
+	<link rel="stylesheet" href="estilos.css?v=18">
 	<link rel="stylesheet" href="votos.css?v=2">
 </head>
 <body>
@@ -143,6 +143,28 @@
 				</div>
 			</div>
 		</div>
+
+		<section id="panel-ingles" class="vidrio" aria-labelledby="ingles-nombre">
+			<h2 id="ingles-nombre">Tu ruta de inglés</h2>
+			<p id="ingles-ahora" aria-live="polite"></p>
+			<ol id="ingles-pasos"></ol>
+			<div id="ingles-resultado"></div>
+			<details>
+				<summary>Puntajes y reglas de la UC</summary>
+				<p class="nota-panel">Puntajes de la guía 2025, como referencia. Cambian cada año: haz los cursos que diga tu resultado.</p>
+				<div class="ingles-tablas">
+					<table><caption>Diagnóstico VRA2010</caption><tbody id="puntajes-vra2010"></tbody></table>
+					<table><caption>TOEIC VRA3010</caption><tbody id="puntajes-toeic"></tbody></table>
+				</div>
+				<ul>
+					<li>Los EUC valen 5 créditos y se dictan en ambos semestres y en enero. Aquí no se suman a los créditos de la malla.</li>
+					<li>Después de aprobar EUC4000 puedes rendir de nuevo el diagnóstico.</li>
+					<li>La UC paga el TOEIC una vez. Según la guía 2025, si no llegas a B2 no lo repites: haces EUC7000. Otra página de la UC habla de reinscribirlo, así que confírmalo con English UC.</li>
+					<li>Las guías no dicen qué pasa si repruebas un EUC. Aquí queda por repetir y lo que sigue se mantiene bloqueado.</li>
+				</ul>
+				<p class="nota-panel">Fuentes: <a href="https://english.uc.cl/wp-content/uploads/2026/01/Requisito-de-idioma-de-ingles-B2.pdf" target="_blank" rel="noopener">ruta B2 de English UC</a> y <a href="https://formaciongeneral.uc.cl/wp-content/uploads/2025/06/NIVELES-DE-INGLES-REQUERIDOS-POR-CARRERA_2025.pdf" target="_blank" rel="noopener">guía 2025 de Formación General</a>.</p>
+			</details>
+		</section>
 
 		<section id="vista-horario" aria-label="Tomar ramos">
 			<div class="horario-barra vidrio">
@@ -335,7 +357,7 @@
 		<dialog id="compartir" aria-labelledby="compartir-titulo">
 			<div class="compartir-caja">
 				<h2 id="compartir-titulo">Compartir mi malla</h2>
-				<p>Quien abra el link ve tu avance y tu plan, sin cambiar los suyos. Tus notas nunca van en el link.</p>
+				<p>Quien abra el link ve tu avance y tu plan, sin cambiar los suyos. Tus notas y tus resultados de inglés nunca van en el link.</p>
 				<label>Tu nombre, si quieres<input type="text" id="compartir-nombre" maxlength="40" autocomplete="off"></label>
 				<label class="linea" id="compartir-con-horario"><input type="checkbox" id="compartir-horario" checked> Incluir mis opciones A, B y C</label>
 				<input type="text" id="compartir-link" readonly aria-label="Link de tu malla">
@@ -404,24 +426,25 @@
 	</div>
 
 	<script src="d3.min.js"></script>
-	<script src="data.js?v=17"></script>
-	<script src="minors.js?v=17"></script>
-	<script src="oferta.js?v=17"></script>
-	<script src="ofg.js?v=17"></script>
-	<script src="ramos.js?v=17"></script>
-	<script src="planner.js?v=17"></script>
+	<script src="data.js?v=18"></script>
+	<script src="minors.js?v=18"></script>
+	<script src="oferta.js?v=18"></script>
+	<script src="ofg.js?v=18"></script>
+	<script src="ramos.js?v=18"></script>
+	<script src="ingles.js?v=18"></script>
+	<script src="planner.js?v=18"></script>
 	<script src="profes.js?v=18"></script>
-	<script src="evaluaciones.js?v=17"></script>
-	<script src="horario.js?v=17"></script>
-	<script src="formacion.js?v=17"></script>
-	<script src="ocupado.js?v=17"></script>
-	<script src="opciones.js?v=17"></script>
-	<script src="buscacursos.js?v=17"></script>
-	<script src="notas.js?v=17"></script>
-	<script src="compartir.js?v=17"></script>
-	<script src="pdf.js?v=17"></script>
-	<script src="modelo.js?v=17"></script>
-	<script src="canvas.js?v=17"></script>
-	<script src="votos.js?v=17"></script>
+	<script src="evaluaciones.js?v=18"></script>
+	<script src="horario.js?v=18"></script>
+	<script src="formacion.js?v=18"></script>
+	<script src="ocupado.js?v=18"></script>
+	<script src="opciones.js?v=18"></script>
+	<script src="buscacursos.js?v=18"></script>
+	<script src="notas.js?v=18"></script>
+	<script src="compartir.js?v=18"></script>
+	<script src="pdf.js?v=18"></script>
+	<script src="modelo.js?v=18"></script>
+	<script src="canvas.js?v=18"></script>
+	<script src="votos.js?v=18"></script>
 </body>
 </html>
