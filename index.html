@@ -10,10 +10,15 @@
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-	<link rel="stylesheet" href="estilos.css?v=14">
+	<link rel="stylesheet" href="estilos.css?v=15">
 	<link rel="stylesheet" href="votos.css?v=2">
 </head>
 <body>
+	<div id="recibida" style="display:none">
+		<p id="recibida-texto" role="status"></p>
+		<button type="button" id="btn-usar-recibida">Usarla como mía</button>
+		<button type="button" id="btn-volver-mia" class="principal">Volver a la mía</button>
+	</div>
 	<div class="contenedor">
 		<header>
 			<div class="portada">
@@ -30,7 +35,9 @@
 						<li><strong><span id="stat-ramos">0</span>/<span id="stat-ramos-total">0</span></strong> ramos aprobados</li>
 						<li><strong id="stat-cursando">0</strong> cursando (<span id="stat-cursando-cr">0 cr</span>)</li>
 						<li title="Sin contar Formación General ni optativos"><strong id="stat-disponibles">0</strong> puedes tomar</li>
+						<li id="stat-egreso-caja" title="Si apruebas todo y sigues con la carga máxima que elegiste en Mi plan">Egresas en <strong id="stat-egreso"></strong></li>
 					</ul>
+					<button type="button" class="btn-compartir vidrio-btn">Compartir mi malla</button>
 				</section>
 			</div>
 			<figure class="maqueta">
@@ -44,6 +51,7 @@
 			<button type="button" class="vista-btn" data-vista="oficial">Mi malla</button>
 			<button type="button" class="vista-btn" data-vista="plan">Mi plan</button>
 			<button type="button" class="vista-btn" data-vista="horario">Tomar ramos <span class="periodo-oferta"></span></button>
+			<button type="button" class="vista-btn" data-vista="notas">Mis notas</button>
 		</nav>
 
 		<section id="partida" class="vidrio" style="display:none">
@@ -109,6 +117,15 @@
 				<p id="plan-resumen" class="plan-resumen"></p>
 				<button type="button" id="btn-autoplan" class="vidrio-btn primario">Planificar automáticamente</button>
 			</div>
+			<div id="egreso" style="display:none">
+				<div class="egreso-texto">
+					<span>Egresas en</span>
+					<strong id="egreso-fecha"></strong>
+					<p id="egreso-detalle"></p>
+				</div>
+				<div id="egreso-cargas" role="group" aria-label="Rehacer el plan con otra carga"></div>
+				<p class="egreso-nota">Supone que apruebas todo y que cada ramo se dicta cuando te toca.</p>
+			</div>
 			<div id="plan-vacio" class="plan-vacio" style="display:none">
 				<strong>Aún no tienes semestres planificados.</strong>
 				Planifica automáticamente y ordenamos tus ramos pendientes según requisitos y carga máxima,
@@ -151,11 +168,17 @@
 						<button type="button" class="oferta-btn" data-filtro="malla">Malla</button>
 						<button type="button" class="oferta-btn" data-filtro="minor">Minor</button>
 						<button type="button" class="oferta-btn" data-filtro="optativos">Optativos</button>
+						<button type="button" class="oferta-btn" data-filtro="ofg">OFG</button>
 						<button type="button" class="oferta-btn" data-filtro="todos">Todos</button>
+					</div>
+					<div id="oferta-areas" style="display:none">
+						<p id="nota-ofg" class="curso-nota"></p>
+						<select id="area-ofg" aria-label="Área de Formación General"></select>
 					</div>
 					<div class="filtros">
 						<input type="search" id="oferta-buscar" placeholder="Nombre, sigla o profesor" aria-label="Buscar ramo">
-						<label><input type="checkbox" id="oferta-puedo" checked> Solo los que puedo tomar</label>
+						<label id="label-puedo"><input type="checkbox" id="oferta-puedo" checked> Solo los que puedo tomar</label>
+						<label><input type="checkbox" id="oferta-calza"> Solo sin topes</label>
 					</div>
 					<div id="oferta-lista"></div>
 					<details class="otro-ramo">
@@ -179,8 +202,12 @@
 					</ol>
 					<div id="topes" class="vidrio" aria-live="polite"></div>
 					<div id="panel-semana" class="vidrio panel">
-						<h2>Tu semana</h2>
+						<div class="panel-cab">
+							<h2>Tu semana</h2>
+							<button type="button" id="btn-ocupado" class="vidrio-btn"></button>
+						</div>
 						<p class="nota-panel clave-semana"><span class="clave-clase"></span> Clase <span class="clave-ayu"></span> Ayudantía</p>
+						<div id="ocupado-caja" style="display:none"></div>
 						<div id="avance-plan"></div>
 						<table id="semana"></table>
 					</div>
@@ -203,6 +230,13 @@
 					Si en Banner se acaba el cupo de una, pasas a la siguiente. Pon primero lo que más te importa: toca el número para subir un ramo.
 					El NRC de cada sección sale en Buscacursos; escríbelo una vez y queda guardado aquí.
 				</p>
+				<details class="pegar">
+					<summary>Llenar los NRC pegando desde Buscacursos</summary>
+					<p class="nota-panel">Busca tus ramos en Buscacursos, selecciona la tabla de resultados, cópiala y pégala aquí. También te avisamos si cambió un horario.</p>
+					<textarea id="pegado" rows="4" aria-label="Tabla copiada de Buscacursos" placeholder="Pega aquí la tabla"></textarea>
+					<button type="button" id="btn-pegado" class="vidrio-btn primario">Leer</button>
+					<div id="pegado-resultado" aria-live="polite"></div>
+				</details>
 				<div id="opciones"></div>
 			</div>
 
@@ -235,6 +269,75 @@
 				<button type="button" id="btn-ver-semana" class="tecla">Ver mi semana</button>
 			</div>
 		</section>
+
+		<section id="vista-notas" aria-label="Mis notas">
+			<div class="notas-resumen vidrio">
+				<div class="ppa-caja">
+					<span>Tu PPA</span>
+					<strong id="ppa">–</strong>
+					<p id="ppa-detalle"></p>
+				</div>
+				<div class="meta-caja">
+					<label for="meta-ppa">Quiero egresar con</label>
+					<input type="text" id="meta-ppa" class="campo-nota" inputmode="decimal" maxlength="4" placeholder="5,5" autocomplete="off">
+					<p id="meta-resultado" aria-live="polite">Escribe tu meta y te decimos qué promedio necesitas.</p>
+				</div>
+			</div>
+			<div id="notas-vacio" class="vidrio panel">
+				<h2>Todavía no hay ramos</h2>
+				<p>Marca en tu malla los ramos aprobados y los que estás cursando, o trae tus notas desde un Excel.</p>
+				<button type="button" id="btn-ir-malla" class="vidrio-btn primario">Ir a mi malla</button>
+			</div>
+			<details id="traer-notas" class="vidrio panel">
+				<summary>Traer mis notas desde un Excel o pegarlas</summary>
+				<p class="nota-panel">Sirve cualquier tabla con la sigla y la nota de cada ramo, por ejemplo la que copias de tu portal UC. El archivo se lee en tu propio equipo: no se sube a ninguna parte.</p>
+				<textarea id="texto-notas" rows="4" aria-label="Notas copiadas" placeholder="MAT1610  Cálculo I  10  5,4"></textarea>
+				<label class="vidrio-btn subir-archivo">Subir un Excel o CSV
+					<input type="file" id="archivo-notas" class="solo-lector" accept=".xlsx,.xls,.csv,.txt,.html">
+				</label>
+				<div id="hallazgo-notas" aria-live="polite"></div>
+			</details>
+			<div id="panel-calculadora" class="vidrio panel">
+				<h2>Este semestre</h2>
+				<p class="nota-panel">Pon cuánto vale cada evaluación y tus notas. Te decimos cuánto necesitas en lo que falta.</p>
+				<div id="calculadoras"></div>
+			</div>
+			<div id="panel-finales" class="vidrio panel">
+				<h2>Notas finales</h2>
+				<p class="nota-panel">Puedes escribir 56 y queda como 5,6. El + es para un ramo que reprobaste antes: también cuenta en el promedio.</p>
+				<div id="notas-finales"></div>
+			</div>
+			<details class="vidrio panel">
+				<summary>Agregar un ramo que no está en la malla</summary>
+				<form id="form-nota" autocomplete="off">
+					<label>Nombre<input name="nombre" maxlength="60"></label>
+					<label>Créditos<input name="creditos" type="number" min="1" max="60" value="10"></label>
+					<label>Nota<input name="nota" inputmode="decimal" maxlength="4" placeholder="5,5"></label>
+					<button type="submit" class="vidrio-btn">Agregar</button>
+					<p id="form-nota-error" role="alert"></p>
+				</form>
+			</details>
+			<p class="nota-panel">
+				El promedio se calcula como dice el reglamento UC: ponderado por créditos y contando aprobados y reprobados. Las letras valen D 7, A 5 y R 3.
+				Tus notas se guardan solo en este navegador. El promedio oficial es el de tu portal UC.
+			</p>
+		</section>
+
+		<dialog id="compartir" aria-labelledby="compartir-titulo">
+			<div class="compartir-caja">
+				<h2 id="compartir-titulo">Compartir mi malla</h2>
+				<p>Quien abra el link ve tu avance y tu plan, sin cambiar los suyos. Tus notas nunca van en el link.</p>
+				<label>Tu nombre, si quieres<input type="text" id="compartir-nombre" maxlength="40" autocomplete="off"></label>
+				<label class="linea" id="compartir-con-horario"><input type="checkbox" id="compartir-horario" checked> Incluir mis opciones A, B y C</label>
+				<input type="text" id="compartir-link" readonly aria-label="Link de tu malla">
+				<div class="compartir-botones">
+					<a id="btn-whatsapp" class="vidrio-btn" target="_blank" rel="noopener">WhatsApp</a>
+					<button type="button" id="btn-copiar-link" class="vidrio-btn primario">Copiar link</button>
+					<button type="button" id="btn-compartir-otro" class="vidrio-btn">Otra app</button>
+					<button type="button" id="btn-cerrar-compartir" class="vidrio-btn sutil">Cerrar</button>
+				</div>
+			</div>
+		</dialog>
 
 		<div id="popover" class="popover" role="dialog" tabindex="-1"></div>
 		<div id="mensaje" role="status"></div>
@@ -280,6 +383,7 @@
 		<footer>
 			Basado en el diagrama curricular oficial de Ingeniería Comercial UC, Admisión 2024 (versión septiembre 2026),
 			en los listados de minors y optativos de la Facultad (actualización 05-11-2026) y en su Material Docente 1-2027.
+			Los OFG son los de Buscacursos 2026-2, según el listado público CursosUC de R1p0ff en GitHub.
 			En el semestre VI se puede tomar Estrategia Competitiva o Competencia y Mercado; se muestra la que exige cada mención.
 			Proyecto no oficial: revisa siempre tu avance curricular en el portal UC.
 			<div class="firma vidrio">
@@ -291,16 +395,22 @@
 	</div>
 
 	<script src="d3.min.js"></script>
-	<script src="data.js?v=14"></script>
-	<script src="minors.js?v=14"></script>
-	<script src="oferta.js?v=14"></script>
-	<script src="ramos.js?v=14"></script>
-	<script src="planner.js?v=14"></script>
-	<script src="horario.js?v=14"></script>
-	<script src="opciones.js?v=14"></script>
-	<script src="pdf.js?v=14"></script>
-	<script src="modelo.js?v=14"></script>
-	<script src="canvas.js?v=14"></script>
-	<script src="votos.js?v=14"></script>
+	<script src="data.js?v=15"></script>
+	<script src="minors.js?v=15"></script>
+	<script src="oferta.js?v=15"></script>
+	<script src="ofg.js?v=15"></script>
+	<script src="ramos.js?v=15"></script>
+	<script src="planner.js?v=15"></script>
+	<script src="horario.js?v=15"></script>
+	<script src="formacion.js?v=15"></script>
+	<script src="ocupado.js?v=15"></script>
+	<script src="opciones.js?v=15"></script>
+	<script src="buscacursos.js?v=15"></script>
+	<script src="notas.js?v=15"></script>
+	<script src="compartir.js?v=15"></script>
+	<script src="pdf.js?v=15"></script>
+	<script src="modelo.js?v=15"></script>
+	<script src="canvas.js?v=15"></script>
+	<script src="votos.js?v=15"></script>
 </body>
 </html>

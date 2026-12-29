@@ -82,7 +82,7 @@ function Ramo(nombre, sigla, creditos, sector, prer, id, colorBySector, coreq) {
 			.attr("tabindex", -1)
 			.style("--c", self.color);
 		var arriba = ramo.append("span").attr("class", "ramo-arriba");
-		arriba.append("span").text(esEspacio(self.sigla) ? "" : self.sigla);
+		arriba.append("span").text(estado.areasFG[self.sigla] ? "OFG" : esEspacio(self.sigla) ? "" : self.sigla);
 		arriba.append("span").attr("class", "ramo-icono").attr("aria-hidden", "true");
 		ramo.append("span").attr("class", "ramo-nombre").text(self.nombre);
 		var abajo = ramo.append("span").attr("class", "ramo-abajo");

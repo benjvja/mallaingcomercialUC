@@ -11,7 +11,7 @@ var DIAS_LARGO = { L: "Lunes", M: "Martes", W: "Miércoles", J: "Jueves", V: "Vi
 var DIAS_CORTO = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 var MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio"];
 var COLORES_HORARIO = ["#6f9bd8", "#dcb55f", "#83b48b", "#a394d6", "#e0957c", "#74b6b8", "#d58fae", "#a39382"];
-var NOMBRE_CORTO_MINOR = { INN: "Innovación", MAF: "Macro y Finanzas", PP: "Políticas Públicas", PYS: "Persona y Sociedad", SUS: "Sustentabilidad" };
+var NOMBRE_CORTO_MINOR = { INN: "Innovación", MAF: "Macro y Finanzas", PP: "Políticas Públicas", PYS: "Persona y Sociedad", SUS: "Sustentabilidad", IBE: "International Business" };
 
 var horario = { elegidos: [], otros: [] }; // la opción que se está editando (ver opciones.js)
 var filtroOferta = "malla";
@@ -104,10 +104,16 @@ function ramosDelHorario(opcion) {
 		if (c && sec) lista.push({ id: e.s, sigla: e.s, nombre: c.n, creditos: c.c, sec: sec, curso: c });
 	});
 	h.otros.forEach(function(o) {
-		lista.push({ id: o.id, sigla: o.nombre, nombre: o.nombre, creditos: o.c, sec: o, otro: true });
+		lista.push({ id: o.id, sigla: o.ofg ? o.ofg.s : o.nombre, nombre: o.nombre, creditos: o.c, sec: o, otro: true, ofg: o.ofg });
 	});
 	lista.forEach(function(r, i) { r.color = COLORES_HORARIO[i % COLORES_HORARIO.length]; });
 	return lista;
+}
+
+// "EAA2210 · Sec. 1", o de dónde viene si no es de la Facultad
+function detalleRamo(r) {
+	if (r.ofg) return "OFG · " + r.ofg.s + " · Sec. " + r.ofg.n + (ofgDeReferencia() ? " (de " + OFG.periodo + ")" : "");
+	return r.otro ? "Otra facultad" : r.sigla + " · Sec. " + r.sec.n;
 }
 
 /* ---------- requisitos para el semestre de la oferta ---------- */
@@ -220,6 +226,7 @@ function topesEntre(a, b) {
 function todosLosTopes(ramos) {
 	var lista = [];
 	for (var i = 0; i < ramos.length; i++) {
+		lista = lista.concat(topesOcupado(ramos[i]));
 		for (var j = i + 1; j < ramos.length; j++) lista = lista.concat(topesEntre(ramos[i], ramos[j]));
 	}
 	var orden = { horario: 0, prueba: 1, examen: 2 };
@@ -229,9 +236,21 @@ function todosLosTopes(ramos) {
 	});
 }
 
-function pesoTopes(a, b) {
-	return topesEntre(a, b).reduce(function(t, x) { return t + x.peso; }, 0);
+function sumarPeso(topes) { return topes.reduce(function(t, x) { return t + x.peso; }, 0); }
+function pesoTopes(a, b) { return sumarPeso(topesEntre(a, b)); }
+
+// La sección que menos topa con el horario y con las horas ocupadas: { sec, peso, graves }
+function menosTopes(sigla, secciones, actuales) {
+	var mejor = null;
+	secciones.forEach(function(sec) {
+		var r = { sigla: sigla, sec: sec };
+		var topes = actuales.reduce(function(l, x) { return l.concat(topesEntre(r, x)); }, topesOcupado(r));
+		var peso = sumarPeso(topes) + (sec.q ? 20 : 0); // se evitan las que piden requisitos de otro plan
+		if (!mejor || peso < mejor.peso) mejor = { sec: sec, peso: peso, graves: topes.filter(function(t) { return t.nivel === "grave"; }).length };
+	});
+	return mejor;
 }
+function seccionConMenosTopes(sigla, secciones) { return menosTopes(sigla, secciones, ramosDelHorario()).sec; }
 
 // Prueba las secciones de los ramos elegidos y se queda con la combinación con menos topes
 function buscarSecciones() {
@@ -246,6 +265,12 @@ function buscarSecciones() {
 		var ramos = ramosDelHorario();
 		var graves = todosLosTopes(ramos).filter(function(t) { return t.nivel === "grave"; });
 		if (!graves.length) return texto + (cambios.length ? "Quedaste sin topes." : "Tus secciones ya están sin topes.");
+		var fijo = ramos.filter(function(r) {
+			return (r.otro ? [r.sec] : r.curso.s).every(function(sec) {
+				return topesOcupado({ sigla: r.sigla, sec: sec }).some(function(t) { return t.nivel === "grave"; });
+			});
+		})[0];
+		if (fijo) return texto + nombreCorto(fijo.nombre) + " topa con tus horas ocupadas en todas sus secciones.";
 		var par = parSinSolucion(ramos);
 		return texto + (par ? nombreCorto(par[0].nombre) + " y " + nombreCorto(par[1].nombre) + " topan en todas sus secciones: tendrías que dejar uno."
 			: "No hay combinación sin topes con estos ramos; esta es la que tiene menos.");
@@ -276,7 +301,7 @@ function combinarSecciones() {
 		var ops = OFERTA.cursos[e.s].s.map(function(sec) {
 			var r = { sigla: e.s, sec: sec };
 			// se prefiere la sección ya elegida y se evitan las que piden requisitos de otro plan
-			r.base = (sec.n === e.n ? 0 : 0.01) + (sec.q ? 20 : 0);
+			r.base = (sec.n === e.n ? 0 : 0.01) + (sec.q ? 20 : 0) + sumarPeso(topesOcupado(r));
 			otros.forEach(function(o) { r.base += pesoTopes(r, o); });
 			return r;
 		});
@@ -310,20 +335,9 @@ function combinarSecciones() {
 
 /* ---------- acciones ---------- */
 
-// Elige la sección con menos topes contra lo que ya está en el horario
-function mejorSeccion(sigla) {
-	var actuales = ramosDelHorario(), mejor = null, min = Infinity;
-	OFERTA.cursos[sigla].s.forEach(function(sec) {
-		var peso = sec.q ? 20 : 0;
-		actuales.forEach(function(r) { peso += pesoTopes({ sigla: sigla, sec: sec }, r); });
-		if (peso < min) { min = peso; mejor = sec; }
-	});
-	return mejor.n;
-}
-
 function agregarAlHorario(sigla) {
 	if (!OFERTA.cursos[sigla] || estaElegido(sigla)) return;
-	horario.elegidos.push({ s: sigla, n: mejorSeccion(sigla) });
+	horario.elegidos.push({ s: sigla, n: seccionConMenosTopes(sigla, OFERTA.cursos[sigla].s).n });
 	guardarHorario();
 }
 
@@ -436,7 +450,7 @@ function pasaFiltro(sigla) {
 	if (filtroOferta === "minor") {
 		if (esMalla) return false;
 		if (estado.minor) return MINORS[estado.minor].cursos.some(function(c) { return c.s === sigla; });
-		return minorsDe(sigla).length > 0 || !!OFERTA.cursos[sigla].ibe;
+		return minorsDe(sigla).length > 0;
 	}
 	if (filtroOferta === "optativos") return /^EA[AE]3/.test(sigla) && !esMalla;
 	return true;
@@ -452,14 +466,17 @@ function dibujarListaOferta() {
 	var scroll = lista.node().scrollTop;
 	lista.html("");
 	var buscar = normalizar(document.getElementById("oferta-buscar").value);
-	var soloPuedo = document.getElementById("oferta-puedo").checked;
+	var soloPuedo = document.getElementById("oferta-puedo").checked, soloCalzan = document.getElementById("oferta-calza").checked;
 	var hechos = hechosParaOferta(), actuales = ramosDelHorario(), n = semestresHastaOferta();
 
 	d3.selectAll(".oferta-btn")
 		.classed("activo", function() { return this.dataset.filtro === filtroOferta; })
 		.attr("aria-pressed", function() { return this.dataset.filtro === filtroOferta; });
 
-	var filas = Object.keys(OFERTA.cursos).filter(function(s) {
+	dibujarSelectorDeAreas();
+
+	var enOfg = filtroOferta === "ofg";
+	var filas = enOfg ? filasOfg(buscar, soloCalzan, actuales) : Object.keys(OFERTA.cursos).filter(function(s) {
 		if (hechos.has(s)) return false;
 		if (buscar) {
 			var c = OFERTA.cursos[s];
@@ -467,17 +484,20 @@ function dibujarListaOferta() {
 			return normalizar(texto).indexOf(buscar) !== -1; // al buscar se mira en toda la oferta
 		}
 		return pasaFiltro(s);
-	}).map(function(s) { return { s: s, c: OFERTA.cursos[s], req: revisarRequisitos(s, hechos) }; })
-		.filter(function(f) { return !soloPuedo || f.req.ok || estaElegido(f.s); });
+	}).map(function(s) {
+		var c = OFERTA.cursos[s];
+		return { s: s, c: c, req: revisarRequisitos(s, hechos), tope: menosTopes(s, c.s, actuales) };
+	}).filter(function(f) { return estaElegido(f.s) || ((!soloPuedo || f.req.ok) && (!soloCalzan || !f.tope.graves)); });
 
-	filas.sort(function(a, b) {
+	if (!enOfg) filas.sort(function(a, b) {
 		function semestre(f) { return all_ramos[f.s] ? all_ramos[f.s].semestre : 99; }
 		return (b.req.ok - a.req.ok) || (semestre(a) - semestre(b)) || a.s.localeCompare(b.s);
 	});
 
 	// En el celular la lista no tiene su propio scroll: se muestra por partes
-	var ocultas = PANTALLA_ANGOSTA.matches && !verTodaLaOferta ? filas.length - 8 : 0;
-	(ocultas > 1 ? filas.slice(0, 8) : filas).forEach(function(f) {
+	var visibles = PANTALLA_ANGOSTA.matches ? 8 : 60, ocultas = verTodaLaOferta ? 0 : filas.length - visibles;
+	(ocultas > 1 ? filas.slice(0, visibles) : filas).forEach(function(f) {
+		if (enOfg) return dibujarFilaOfg(lista, f, actuales.length || Object.keys(ocupado).length);
 		var elegido = estaElegido(f.s);
 		var fila = lista.append("div").attr("class", "oferta-fila" + (elegido ? " elegido" : ""));
 		var info = fila.append("div").attr("class", "curso-info");
@@ -492,23 +512,14 @@ function dibujarListaOferta() {
 		if (f.c.s.some(function(x) { return x.i; })) tag("", f.c.s.length === 1 ? "En inglés" : "Con sección en inglés");
 		if (!all_ramos[f.s] || all_ramos[f.s].sector === "MINOR") {
 			minorsDe(f.s).forEach(function(k) { tag("tag-minimo", NOMBRE_CORTO_MINOR[k]); });
-			if (f.c.ibe) tag("tag-minimo", "International Business");
 		} else {
 			tag("", "Semestre " + _s[all_ramos[f.s].semestre - 1]);
 			if (n >= 1 && estado.plan[f.s] === n) tag("tag-plan", "En tu plan");
 		}
 		// Topes que tendría la mejor sección contra lo ya elegido
-		if (!elegido && actuales.length) {
-			var min = Infinity, graves = 0;
-			f.c.s.forEach(function(sec) {
-				var g = 0, p = 0;
-				actuales.forEach(function(r) {
-					topesEntre({ sigla: f.s, sec: sec }, r).forEach(function(t) { p += t.peso; if (t.nivel === "grave") g++; });
-				});
-				if (p < min) { min = p; graves = g; }
-			});
-			if (graves) tag("tag-falta", "Tope con tu horario");
-			else if (!min) tag("tag-ok", "Sin topes");
+		if (!elegido && (actuales.length || Object.keys(ocupado).length)) {
+			if (f.tope.graves) tag("tag-falta", "Tope con tu horario");
+			else if (!f.tope.peso) tag("tag-ok", "Sin topes");
 		}
 		var detalle = f.c.s.length === 1 && bloquesTexto(f.c.s[0].h);
 		if (detalle) info.append("div").attr("class", "curso-req").text(detalle + (f.c.s[0].p ? " · " + f.c.s[0].p : ""));
@@ -530,9 +541,8 @@ function dibujarListaOferta() {
 			.on("click", function() { verTodaLaOferta = true; dibujarOferta(); });
 	}
 	if (!filas.length) {
-		lista.append("p").attr("class", "vacio").text(soloPuedo
-			? "No hay ramos que coincidan. Desmarca «Solo los que puedo tomar» para ver el resto."
-			: "No hay ramos que coincidan.");
+		lista.append("p").attr("class", "vacio").text("No hay ramos que coincidan." +
+			(soloCalzan ? " Desmarca «Solo sin topes» para ver el resto." : soloPuedo && !enOfg ? " Desmarca «Solo los que puedo tomar» para ver el resto." : ""));
 	}
 	lista.node().scrollTop = scroll;
 }
@@ -556,9 +566,10 @@ function dibujarHorario() {
 	dibujarSemana(ramos);
 	dibujarEvaluaciones(ramos, topes);
 	dibujarOpciones();
+	dibujarControlOcupado();
 	d3.selectAll(".necesita-ramos").style("display", ramos.length ? null : "none");
 	d3.select("#horario-vacio").style("display", ramos.length ? "none" : null);
-	d3.select("#vista-horario").classed("sin-ramos", !ramos.length);
+	d3.select("#vista-horario").classed("sin-ramos", !ramos.length && !marcandoOcupado && !Object.keys(ocupado).length);
 	var plan = ramosDeMiPlan().filter(function(s) { return !estaElegido(s); });
 	d3.select("#btn-traer-plan").style("display", plan.length ? null : "none")
 		.text("Traer mi plan (" + plan.length + ")");
@@ -579,9 +590,14 @@ function avancePlan(ramos) {
 		for (var i = 0; i < libres.length; i++) if (sirve(libres[i])) return libres.splice(i, 1)[0];
 		return null;
 	}
+	// un OFG puede ser de 5 créditos (los deportes): se necesitan dos para llenar el espacio
+	function llenar(creditos) {
+		for (var x; creditos > 0 && (x = ocupar(function(y) { return y.otro; }));) creditos -= x.creditos;
+		return creditos <= 0;
+	}
 	var faltan = plan.filter(function(r) {
 		if (estaElegido(r.sigla)) return false;
-		if (r.sector === "FG") return !ocupar(function(x) { return x.otro; });
+		if (r.sector === "FG") return !llenar(r.creditos);
 		if (r.sector === "OPT") return !ocupar(function(x) { return /^EA[AE]3/.test(x.id) && !all_ramos[x.id]; });
 		if (r.sector === "OPM") return !ocupar(function(x) { return !x.otro && !/^EA[AE]3/.test(x.id) && !all_ramos[x.id]; });
 		return true;
@@ -602,8 +618,8 @@ function dibujarAvancePlan(ramos) {
 		.style("width", Math.round(a.listos * 100 / a.total) + "%");
 	if (fg.length) {
 		caja.append("p").text((fg.length === 1 ? "Falta 1 OFG" : "Faltan " + fg.length + " OFG") + " (" + suma(fg) + " créditos). " +
-			(OFERTA.ofgPublicados ? "Búscalos en Buscacursos y agrégalos con «Agregar un ramo de otra facultad»."
-				: "Buscacursos todavía no libera los OFG, así que sus clases y pruebas no salen en este calendario. Cuando los publique, agrégalos con «Agregar un ramo de otra facultad»."));
+			(ofgDeReferencia() ? "Buscacursos todavía no publica los de " + OFERTA.periodo + ", pero puedes mirar los de " + OFG.periodo + "." : ""))
+			.append("button").attr("type", "button").attr("class", "enlace").text("Ver OFG").on("click", function() { verOfg(""); });
 	}
 	if (resto.length) {
 		caja.append("p").text("Por agregar (" + suma(resto) + " créditos): " + resto.map(function(r) { return nombreCorto(r.nombre); }).join(", ") + ".");
@@ -667,26 +683,25 @@ function dibujarElegidos(ramos) {
 		var tarjeta = cont.append("div").attr("class", "elegido-ramo").style("--c", r.color);
 		var cab = tarjeta.append("div").attr("class", "elegido-cab");
 		var tit = cab.append("div").attr("class", "curso-titulo");
-		if (!r.otro) tit.append("strong").text(r.sigla);
-		tit.append("span").text((r.otro ? "" : " ") + r.nombre);
+		if (!r.otro || r.ofg) tit.append("strong").text(r.sigla);
+		tit.append("span").text((r.otro && !r.ofg ? "" : " ") + r.nombre);
 		cab.append("button").attr("type", "button").attr("class", "btn-quitar")
 			.attr("aria-label", "Quitar " + r.nombre).text("×")
 			.on("click", function() { quitarDelHorario(r.id); });
-		if (r.otro) {
+		if (r.otro && !r.ofg) {
 			tarjeta.append("div").attr("class", "curso-req").text(bloquesTexto(r.sec.h));
 		} else {
+			if (r.ofg && ofgDeReferencia()) tarjeta.append("div").attr("class", "curso-nota").text("Horario de " + OFG.periodo + ", solo de referencia.");
 			var sel = tarjeta.append("select").attr("aria-label", "Sección de " + r.nombre);
-			r.curso.s.forEach(function(sec) {
-				var graves = 0;
-				otros.forEach(function(o) {
-					topesEntre({ sigla: r.sigla, sec: sec }, o).forEach(function(t) { if (t.nivel === "grave") graves++; });
-				});
-				var txt = "Sec. " + sec.n + " · " + (bloquesTexto(sec.h) || "horario por fijar") +
+			(r.ofg ? ofgs[r.sigla] : r.curso).s.forEach(function(sec) {
+				var graves = menosTopes(r.sigla, [sec], otros).graves;
+				var txt = "Sec. " + sec.n + " · " + (bloquesTexto(sec.h) || (r.ofg ? "sin horario fijo" : "horario por fijar")) +
 					(sec.a.length ? " · ay. " + bloquesTexto(sec.a) : "") + (sec.p ? " · " + sec.p : "") + (sec.i ? " · en inglés" : "");
 				sel.append("option").attr("value", sec.n).text((graves ? "⚠ " : "") + txt);
 			});
-			sel.property("value", r.sec.n).on("change", function() {
+			sel.property("value", r.ofg ? r.ofg.n : r.sec.n).on("change", function() {
 				var n = parseInt(this.value, 10);
+				if (r.ofg) return cambiarSeccionOfg(r.sigla, n);
 				horario.elegidos.forEach(function(e) { if (e.s === r.id) e.n = n; });
 				dibujarHorario();
 			});
@@ -718,12 +733,18 @@ function celdasSemana(ramos) {
 			});
 		});
 	});
+	Object.keys(ocupado).forEach(function(k) {
+		if (k[0] === "S") haySabado = true;
+		maxMod = Math.max(maxMod, +k[1]);
+	});
 	return { dias: DIAS.slice(0, haySabado ? 6 : 5), maxMod: maxMod, celdas: celdas };
 }
 
-function dibujarSemana(ramos) {
+function dibujarSemana(ramos) { conservarFoco(function() { dibujarTablaSemana(ramos); }); }
+
+function dibujarTablaSemana(ramos) {
 	var tabla = d3.select("#semana").html("");
-	var s = celdasSemana(ramos), celdas = s.celdas, maxMod = s.maxMod, dias = s.dias;
+	var s = celdasSemana(ramos), celdas = s.celdas, dias = s.dias, maxMod = marcandoOcupado ? Math.max(8, s.maxMod) : s.maxMod;
 	var fila = tabla.append("thead").append("tr");
 	fila.append("th").attr("class", "col-mod").append("span").attr("class", "solo-lector").text("Módulo");
 	dias.forEach(function(d) {
@@ -739,10 +760,17 @@ function dibujarSemana(ramos) {
 		th.append("strong").text(m);
 		th.append("span").text(OFERTA.modulos[m][0]);
 		dias.forEach(function(d) {
-			var lista = celdas[d + m] || [];
-			var distintos = new Set(lista.map(function(x) { return x.r.id; })).size;
-			var td = tr.append("td").attr("class", distintos > 1 ? "con-tope" : null);
+			var k = d + m, lista = celdas[k] || [], tapado = ocupado[k];
+			var distintos = new Set(lista.map(function(x) { return x.r.id; })).size + (tapado ? 1 : 0);
+			var td = tr.append("td").attr("class", (tapado ? "ocupado" : "") + (distintos > 1 ? " con-tope" : ""));
+			if (marcandoOcupado) {
+				td.append("button").attr("type", "button").attr("class", "marcar-modulo").attr("data-foco", "ocupado-" + k)
+					.attr("aria-pressed", !!tapado).attr("aria-label", DIAS_LARGO[d] + ", módulo " + m + (tapado ? ", " + tapado : lista.length ? ", con clases" : ""))
+					.text(tapado || (lista.length ? nombreCorto(lista[0].r.nombre) : "+")).on("click", function() { alternarOcupado(k); });
+				return;
+			}
 			if (distintos > 1) td.attr("title", "Tope: ver el detalle").on("click", irATopes);
+			else if (tapado) { td.append("span").attr("class", "ocupado-nombre").text(tapado); return; }
 			var caja = td.append("div").attr("class", "celda");
 			lista.forEach(function(x) {
 				var b = caja.append("div").attr("class", "bloque" + (x.ay ? " ayudantia" : "")).style("--c", x.r.color)
@@ -868,6 +896,9 @@ function iniciarHorario() {
 	d3.select("#btn-ver-semana").on("click", function() { irA(document.getElementById("panel-semana")); });
 	PANTALLA_ANGOSTA.addListener(dibujarHorario);
 	leerOpciones();
+	iniciarOcupado();
+	iniciarFormacion();
+	iniciarBuscacursos();
 	d3.selectAll(".periodo-oferta").text(OFERTA.periodo);
 	d3.select("#fecha-inscripcion").text(OFERTA.inscripcion);
 	d3.selectAll(".oferta-btn").on("click", function() {
@@ -879,6 +910,7 @@ function iniciarHorario() {
 	});
 	d3.select("#oferta-buscar").on("input", dibujarOferta);
 	d3.select("#oferta-puedo").on("change", dibujarOferta);
+	d3.select("#oferta-calza").on("change", dibujarOferta);
 	d3.select("#btn-secciones").on("click", buscarSecciones);
 	d3.select("#btn-ics").on("click", descargarCalendario);
 	d3.selectAll(".btn-pdf").on("click", function() { calendarioPDF.descargar(undefined, this); });

@@ -70,9 +70,10 @@ var calendarioPDF = (function() {
 			doc.setFillColor.apply(doc, rgb(r.color));
 			doc.circle(x + 1.4, yy - 1.1, 1.4, "F");
 			letra(8.5, true);
-			parrafo(nombreCorto(r.nombre) + (r.otro ? "" : " · sec. " + r.sec.n), x + 4, yy, ancho - 6, 1, 4);
+			parrafo(nombreCorto(r.nombre) + (r.ofg && !ofgDeReferencia() ? " · sec. " + r.ofg.n : r.otro ? "" : " · sec. " + r.sec.n), x + 4, yy, ancho - 6, 1, 4);
 		});
 		letra(7, false, GRIS);
+		if (ofgDeReferencia() && ramos.some(function(r) { return r.ofg; })) nota = "OFG con su horario de " + OFG.periodo + ", de referencia. " + nota;
 		parrafo(nota, MARGEN, ALTO - 7.5, ANCHO - 2 * MARGEN, 1, 3);
 	}
 	var AVISO = "Fechas del Material Docente de la Facultad. Confírmalas en la intranet y en Buscacursos.";
@@ -147,8 +148,12 @@ var calendarioPDF = (function() {
 			doc.text(OFERTA.modulos[m][0], MARGEN, y + 10);
 			doc.text(OFERTA.modulos[m][1], MARGEN, y + 13.2);
 			s.dias.forEach(function(d, i) {
-				var x = xm + i * w, lista = s.celdas[d + m] || [];
-				caja(x + 0.5, y + 0.5, w - 1, h - 1, [255, 255, 255], LINEA);
+				var x = xm + i * w, lista = s.celdas[d + m] || [], tapado = ocupado[d + m];
+				caja(x + 0.5, y + 0.5, w - 1, h - 1, tapado ? FONDO : [255, 255, 255], LINEA);
+				if (tapado && !lista.length) {
+					letra(9, false, GRIS);
+					doc.text(tapado, x + 3, y + 6);
+				}
 				var a = (w - 2) / Math.max(1, lista.length);
 				lista.forEach(function(b, k) {
 					var c = rgb(b.r.color), bx = x + 1 + k * a;
@@ -187,7 +192,7 @@ var calendarioPDF = (function() {
 				letra(10.5 * t, true);
 				parrafo((i + 1) + ". " + nombreCorto(r.nombre), x + 11, m - 2.6 * t, w - 35, 1, 4);
 				letra(8 * t, false, GRIS);
-				parrafo(r.otro ? "Otra facultad" : r.sigla + " · Sec. " + r.sec.n, x + 11, m + 1.2 * t, w - 35, 1, 4);
+				parrafo(detalleRamo(r), x + 11, m + 1.2 * t, w - 35, 1, 4);
 				parrafo((bloquesTexto(r.sec.h) || "Horario por fijar") + (r.sec.p ? " · " + r.sec.p : ""), x + 11, m + 4.7 * t, w - 35, 1, 4);
 				doc.text("NRC", x + w - 22, m - 2.6);
 				var nrc = nrcDe(r);

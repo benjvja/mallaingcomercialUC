@@ -123,6 +123,61 @@ function autoPlanificar(desdeCero) {
 	}
 }
 
+/* ---------- cuándo egresas ---------- */
+
+// Simula el plan sin tocar el de verdad. Devuelve el número de semestre del último ramo, o null si algo no calza.
+function simularEgreso(maxCreditos, desdeCero) {
+	var plan = estado.plan, max = estado.maxCreditos, ultimo = 0, completo = true;
+	estado.plan = Object.assign({}, plan);
+	estado.maxCreditos = maxCreditos;
+	autoPlanificar(desdeCero);
+	Object.keys(all_ramos).forEach(function(k) {
+		var p = periodoDe(k);
+		if (p === null) completo = false;
+		else if (p > ultimo) ultimo = p;
+	});
+	estado.plan = plan;
+	estado.maxCreditos = max;
+	return completo ? ultimo : null;
+}
+
+// "2029-2" => "diciembre de 2029"
+function mesDeEgreso(n, corto) {
+	var p = etiquetaPeriodo(n).split("-"), mes = p[1] === "1" ? "julio" : "diciembre";
+	return corto ? mes.slice(0, 3) + " " + p[0] : mes + " de " + p[0];
+}
+
+var CARGAS_EGRESO = [40, 50, 60];
+function dibujarEgreso() {
+	var listo = Object.keys(all_ramos).every(function(k) { return all_ramos[k].isApproved(); });
+	var n = listo ? null : simularEgreso(estado.maxCreditos, false);
+	d3.select("#stat-egreso-caja").style("display", n === null ? "none" : null);
+	if (n !== null) d3.select("#stat-egreso").text(mesDeEgreso(n, true));
+	if (estado.vista !== "plan") return;
+	var caja = d3.select("#egreso").style("display", n === null ? "none" : null);
+	if (n === null) return;
+	d3.select("#egreso-fecha").text(mesDeEgreso(n));
+	d3.select("#egreso-detalle").text(n === 0 ? "Terminas con lo que estás cursando." : "Te " + (n === 1 ? "queda 1 semestre" : "quedan " + n + " semestres") + " después de " + etiquetaPeriodo(0) + ", con hasta " + estado.maxCreditos + " créditos en cada uno.");
+	var fechas = CARGAS_EGRESO.map(function(c) { return { c: c, n: simularEgreso(c, true) }; }).filter(function(x) { return x.n !== null; });
+	var antes = Math.min.apply(null, fechas.map(function(x) { return x.n; }));
+	var cont = caja.select("#egreso-cargas").html(""), primero = true;
+	fechas.forEach(function(x) {
+		var b = cont.append("button").attr("type", "button").attr("class", "egreso-carga" + (x.c === estado.maxCreditos ? " activa" : "")).attr("data-foco", "egreso-" + x.c)
+			.on("click", function() {
+				conDeshacer(function() {
+					estado.maxCreditos = x.c;
+					autoPlanificar(true);
+					actualizarControles();
+					dibujarMalla();
+					return "Rehicimos tu plan con hasta " + x.c + " créditos por semestre. Egresas en " + mesDeEgreso(x.n) + ".";
+				});
+			});
+		b.append("span").text("Hasta " + x.c + " cr");
+		b.append("strong").text(mesDeEgreso(x.n, true));
+		if (x.n === antes && primero && fechas.some(function(y) { return y.n > antes; })) { b.append("em").text("Lo antes posible"); primero = false; }
+	});
+}
+
 function borrarPlan() {
 	conDeshacer(function() {
 		Object.keys(all_ramos).forEach(function(k) { delete estado.plan[k]; });
@@ -185,7 +240,7 @@ function resumenPlan() {
 	var problemas = validarPlan();
 	var partes = [];
 	if (!sinPlan && ultimo >= 0) {
-		partes.push("Terminas en " + etiquetaPeriodo(ultimo) + (ultimo ? ": te queda" + (ultimo > 1 ? "n " : " ") + ultimo + " semestre" + (ultimo > 1 ? "s" : "") + " después de " + etiquetaPeriodo(0) : ""));
+		partes.push("Tu plan está completo");
 	} else if (sinPlan) {
 		partes.push(sinPlan + " ramo" + (sinPlan > 1 ? "s" : "") + " sin planificar");
 	}
@@ -239,6 +294,7 @@ function abrirPopover(r) {
 	dato("Pide", requisitosDe(r), true);
 	dato("Se puede tomar junto con", r.coreq.map(resolverPrer).filter(Boolean), true);
 	dato("Abre", ramosQueAbre(r.sigla), false);
+	dibujarAreas(pop, r);
 	pop.append("div").attr("class", "pop-titulo").text("¿Cuándo lo tomas?");
 	var grid = pop.append("div").attr("class", "pop-grid");
 	var ultimo = 1;

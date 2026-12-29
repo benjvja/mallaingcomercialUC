@@ -6,6 +6,9 @@
  * contar ambos), nota = advertencia.
  * Cuatro cursos pedían solo siglas de planes antiguos, que nadie de Admisión 2024 puede cumplir. Se les sumó la
  * sigla actual: EAA200E y EAA2841 según el Material Docente 1-2027; EAA209D y EAA209C porque EAA200B hoy es EAA2410.
+ * IBE no venía en esos PDF. EAA2225, EAA2350 y EAE2412 están marcados para este minor en el Material Docente 1-2027 y
+ * EAE2415 en el correo de inscripción 2-2026. EAA2710, EAE2411, los mínimos y la regla salen de la malla de Creemos:
+ * falta confirmarlos con el PDF oficial del minor.
  */
 const MINORS = {
  "INN": {
@@ -951,6 +954,53 @@ const MINORS = {
     "n": "Inteligencia Artificial, Libre Competencia y Organizaciones",
     "c": 10,
     "r": "EAE2120 o EAE211B"
+   }
+  ]
+ },
+ "IBE": {
+  "nombre": "Minor en International Business and Economics",
+  "codigo": "N422",
+  "descripcion": "Economía, estrategia, marketing y finanzas para entender y gestionar empresas en contextos globales.",
+  "regla": "10 créditos de cursos mínimos + 40 créditos de la lista. Solo cuentan los cursos dictados en inglés. Confirma el listado en la intranet.",
+  "cursos": [
+   {
+    "s": "EAA2710",
+    "n": "International Business for a Global World",
+    "c": 10,
+    "r": "EAA2410 o EAA200A o EAA200B",
+    "m": 1
+   },
+   {
+    "s": "EAE2415",
+    "n": "International Trade in a Global Economy",
+    "c": 10,
+    "r": "(EAE2110 o EAE210B) y (EAE2510 o EAE250A)",
+    "m": 1
+   },
+   {
+    "s": "EAA2225",
+    "n": "Finanzas Internacionales",
+    "c": 10,
+    "r": "EAA2210",
+    "nota": "Tiene que ser la sección en inglés."
+   },
+   {
+    "s": "EAA2350",
+    "n": "International Marketing",
+    "c": 10,
+    "r": ""
+   },
+   {
+    "s": "EAE2411",
+    "n": "Economics of Global Competition",
+    "c": 10,
+    "r": "(EAE2120 o EAE211B) y (EAE2510 o EAE250A)"
+   },
+   {
+    "s": "EAE2412",
+    "n": "Work in a Global Economy: Labor Markets and The Future of Work",
+    "c": 10,
+    "r": "(EAE2110 o EAE210B) y (EAE2510 o EAE250A)"
    }
   ]
  },

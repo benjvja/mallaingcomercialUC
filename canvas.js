@@ -9,6 +9,7 @@ var SLOTS_MINOR = ["OPM1", "OPM2", "OPM3", "OPM4", "OPM5"];
 var _s = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
 
 var malla = {};
+var soloVer = false; // al abrir la malla de otra persona no se guarda nada (ver compartir.js)
 var all_ramos = {};
 var total_creditos = 0;
 var total_ramos = 0;
@@ -19,6 +20,7 @@ function storageGet(key) {
 	try { return localStorage.getItem(key); } catch (e) { return null; }
 }
 function storageSet(key, value) {
+	if (soloVer) return;
 	try { localStorage.setItem(key, value); } catch (e) { /* modo privado, etc. */ }
 }
 function leerJSON(key, porDefecto) {
@@ -26,7 +28,7 @@ function leerJSON(key, porDefecto) {
 }
 
 function vistaValida(v) {
-	return v === "plan" || v === "horario" ? v : "oficial";
+	return v === "plan" || v === "horario" || v === "notas" ? v : "oficial";
 }
 
 var estado = {
@@ -40,6 +42,8 @@ var estado = {
 	cursando: new Set((storageGet("malla_cursando") || "").split(",").filter(Boolean)),
 	// plan de semestres futuros: { SIGLA: 1 (próximo semestre), 2, ... }
 	plan: leerJSON("malla_plan", {}),
+	// área de cada espacio de Formación General: { FG1: "ART", ... }
+	areasFG: leerJSON("malla_areas_fg", {}),
 	// "oficial" (malla por semestre curricular), "plan" (mi plan por semestre calendario)
 	// u "horario" (tomar ramos del semestre que viene)
 	vista: vistaValida(storageGet("malla_vista")),
@@ -94,7 +98,8 @@ function abiertos() {
 function foto() {
 	return JSON.stringify({
 		aprobados: Array.from(estado.aprobados), cursando: Array.from(estado.cursando), plan: estado.plan,
-		minor: estado.minor, cursosMinor: estado.cursosMinor, opciones: opciones
+		mencion: estado.mencion, minor: estado.minor, cursosMinor: estado.cursosMinor, areasFG: estado.areasFG,
+		periodo: estado.periodoActual, max: estado.maxCreditos, opciones: opciones, ocupado: ocupado, notas: notas
 	});
 }
 
@@ -103,8 +108,16 @@ function restaurar(texto) {
 	estado.aprobados = new Set(f.aprobados);
 	estado.cursando = new Set(f.cursando);
 	estado.plan = f.plan;
+	estado.mencion = f.mencion;
 	estado.minor = f.minor;
 	estado.cursosMinor = f.cursosMinor;
+	estado.areasFG = f.areasFG;
+	estado.periodoActual = f.periodo;
+	estado.maxCreditos = f.max;
+	ocupado = f.ocupado;
+	notas = f.notas;
+	guardarOcupado();
+	guardarNotas();
 	opciones = f.opciones;
 	horario = opciones.lista[opciones.activa];
 	actualizarControles();
@@ -170,6 +183,7 @@ function guardarEstado() {
 	storageSet("malla_cursando", Array.from(estado.cursando).join(","));
 	storageSet("malla_plan", JSON.stringify(estado.plan));
 	storageSet("malla_vista", estado.vista);
+	storageSet("malla_areas_fg", JSON.stringify(estado.areasFG));
 	storageSet("malla_periodo", estado.periodoActual);
 	storageSet("malla_max_cr", String(estado.maxCreditos));
 }
@@ -239,6 +253,7 @@ function datosConMinor() {
 	Object.keys(base).forEach(function(sem) {
 		data[sem] = base[sem].map(function(r) {
 			var i = SLOTS_MINOR.indexOf(r[1]);
+			if (estado.areasFG[r[1]]) return [OFG.areas[estado.areasFG[r[1]]]].concat(r.slice(1));
 			if (i === -1 || !elegidos[i]) return r;
 			var c = cursoMinor(elegidos[i]);
 			if (!c) return r;
@@ -296,7 +311,7 @@ function dibujarMalla() {
 	modelo.armar(semesterKeys.map(ramosDe));
 
 	// Al tomar ramos la malla no se ve: basta con tener los datos
-	if (estado.vista !== "horario") {
+	if (estado.vista === "oficial" || estado.vista === "plan") {
 		dibujarColumnas(estado.vista === "plan" ? columnasPlan() : semesterKeys.map(function(k, i) {
 			return { titulo: "Semestre " + _s[i], tipo: "normal", clave: k, ramos: ramosDe(k) };
 		}));
@@ -480,7 +495,7 @@ function ocultarLineas() {
 
 // Lleva a un ramo de la malla y lo destaca (desde el modelo 3D)
 function irARamo(sigla) {
-	if (estado.vista === "horario") elegirVista("oficial");
+	if (estado.vista === "horario" || estado.vista === "notas") elegirVista("oficial");
 	var nodo = all_ramos[sigla] && all_ramos[sigla].nodo();
 	if (!nodo) return;
 	var suave = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
@@ -540,6 +555,8 @@ function actualizar() {
 	modelo.actualizar();
 	actualizarResumen();
 	guardarEstado();
+	dibujarEgreso();
+	dibujarNotas();
 	dibujarPanelMinor();
 	dibujarHorario();
 }
@@ -639,7 +656,7 @@ function elegirMinor(m) {
 
 // El listado está debajo de la malla
 function irACursosMinor() {
-	if (estado.vista === "horario") elegirVista("oficial");
+	if (estado.vista === "horario" || estado.vista === "notas") elegirVista("oficial");
 	irA(document.getElementById("panel-minor"));
 }
 
@@ -657,6 +674,9 @@ function actualizarControles() {
 	d3.select("body").classed("en-plan", estado.vista === "plan");
 	d3.select("body").classed("en-malla", estado.vista === "oficial");
 	d3.select("body").classed("en-horario", estado.vista === "horario");
+	d3.select("body").classed("en-notas", estado.vista === "notas");
+	document.getElementById("periodo-actual").value = estado.periodoActual;
+	document.getElementById("max-creditos").value = estado.maxCreditos;
 }
 
 function iniciarControles() {
@@ -791,7 +811,7 @@ function dibujarCursosMinor() {
 	var m = MINORS[estado.minor];
 	panel.style("display", m ? null : "none");
 	var elegidos = cursosElegidos();
-	d3.select("#btn-cursos-minor").style("display", m && estado.vista !== "horario" ? null : "none")
+	d3.select("#btn-cursos-minor").style("display", m && estado.vista !== "horario" && estado.vista !== "notas" ? null : "none")
 		.text(elegidos.length ? "Ver mis cursos (" + elegidos.length + " de " + SLOTS_MINOR.length + ")" : "Elegir mis " + SLOTS_MINOR.length + " cursos");
 	if (!m) return;
 
@@ -941,6 +961,8 @@ function limpiarRamos() {
 
 modelo.iniciar();
 iniciarHorario();
+iniciarNotas();
 iniciarControles();
 dibujarMalla();
 irAlSemestreEnCurso();
+iniciarCompartir();

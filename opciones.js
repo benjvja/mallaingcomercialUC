@@ -21,6 +21,8 @@ function leerOpciones() {
 	LETRAS.forEach(function(l) {
 		var o = opciones.lista[l] = opciones.lista[l] || { elegidos: [], otros: [] };
 		o.elegidos = o.elegidos.filter(function(e) { return seccion(e.s, e.n); });
+		// los OFG se leen de nuevo del catálogo: al cambiar de semestre cambian su horario y su NRC
+		o.otros = o.otros.map(function(x) { return x.ofg ? ramoOfg(x.ofg.s, x.ofg.n) : x; }).filter(Boolean);
 	});
 	horario = opciones.lista[opciones.activa];
 	nrcs = leerJSON("malla_nrc", {});
@@ -45,7 +47,7 @@ function copiarOpcion(de, a) {
 
 /* ---------- NRC y orden ---------- */
 
-function claveNrc(r) { return r.otro ? r.id : r.sigla + "-" + r.sec.n; }
+function claveNrc(r) { return r.ofg ? r.ofg.s + "-" + r.ofg.n : r.otro ? r.id : r.sigla + "-" + r.sec.n; }
 function nrcDe(r) { return r.sec.nrc || nrcs[claveNrc(r)] || ""; }
 
 // Lista única con el orden de inscripción (los ramos de otra facultad van mezclados)
@@ -139,7 +141,7 @@ function dibujarTarjetasOpciones() {
 			subir.append("span").text(i + 1);
 			var info = li.append("div").attr("class", "opcion-info");
 			info.append("strong").text(nombreCorto(r.nombre));
-			info.append("span").text(r.otro ? bloquesTexto(r.sec.h) : r.sigla + " · Sec. " + r.sec.n + (r.sec.p ? " · " + r.sec.p : ""));
+			info.append("span").text(r.otro && !r.ofg ? bloquesTexto(r.sec.h) : detalleRamo(r) + (r.sec.p ? " · " + r.sec.p : ""));
 			var rep = repetidaEn(r, l);
 			if (rep.length) info.append("em").text("Misma sección que en " + rep.join(" y "));
 			var campo = li.append("label").attr("class", "opcion-nrc");
@@ -147,7 +149,7 @@ function dibujarTarjetasOpciones() {
 			var clave = claveNrc(r);
 			campo.append("input").attr("type", "text").attr("inputmode", "numeric").attr("maxlength", 6).attr("autocomplete", "off")
 				.attr("placeholder", "-----").attr("data-nrc", clave).attr("data-foco", "nrc-" + l + "-" + clave)
-				.attr("aria-label", "NRC de " + r.nombre + (r.otro ? "" : ", sección " + r.sec.n))
+				.attr("aria-label", "NRC de " + r.nombre + (r.ofg ? ", sección " + r.ofg.n : r.otro ? "" : ", sección " + r.sec.n))
 				.property("value", nrcDe(r)).property("readOnly", !!r.sec.nrc)
 				.on("input", function() {
 					var campoActual = this, v = this.value.replace(/\D/g, "");
