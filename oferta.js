@@ -4,7 +4,7 @@
  *
  * Cada curso: n = nombre, c = créditos, r = requisitos (solo si no está en la malla), ibe = 1 si el
  * PDF lo asigna al minor International Business and Economics, s = secciones.
- * Cada sección: n = número, p = profesor/a, h = clases y a = ayudantías [día, módulo inicial, módulo final],
+ * Cada sección: n = número, nrc = NRC si se conoce, p = profesor/a, h = clases y a = ayudantías [día, módulo inicial, módulo final],
  * t = pruebas [fecha, módulo inicial, módulo final, "c" si es control] (módulo 0 = sin hora publicada),
  * e = examen [día, hora], r = prueba recuperativa [día, hora], i = 1 si se dicta en inglés,
  * q = requisito distinto al del resto de las secciones (casi siempre, de un plan antiguo).
@@ -13,8 +13,6 @@
 const OFERTA = {
  periodo: "2027-1",
  inscripcion: "4 al 18 de enero de 2027",
- // Cambiar a true cuando Buscacursos publique los OFG del semestre
- ofgPublicados: false,
  // Horario oficial de los módulos UC
  modulos: { 1: ["8:20", "9:30"], 2: ["9:40", "10:50"], 3: ["11:00", "12:10"], 4: ["12:20", "13:30"], 5: ["14:50", "16:00"], 6: ["16:10", "17:20"], 7: ["17:30", "18:40"], 8: ["18:50", "20:00"], 9: ["20:10", "21:20"] },
  // Calendario Académico 1-2027: [desde, hasta, texto]

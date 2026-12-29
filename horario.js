@@ -618,7 +618,7 @@ function dibujarAvancePlan(ramos) {
 		.style("width", Math.round(a.listos * 100 / a.total) + "%");
 	if (fg.length) {
 		caja.append("p").text((fg.length === 1 ? "Falta 1 OFG" : "Faltan " + fg.length + " OFG") + " (" + suma(fg) + " créditos). " +
-			(ofgDeReferencia() ? "Buscacursos todavía no publica los de " + OFERTA.periodo + ", pero puedes mirar los de " + OFG.periodo + "." : ""))
+			(ofgDeReferencia() ? "Mira los de " + OFG.periodo + " para hacerte una idea y confirma en Buscacursos." : ""))
 			.append("button").attr("type", "button").attr("class", "enlace").text("Ver OFG").on("click", function() { verOfg(""); });
 	}
 	if (resto.length) {

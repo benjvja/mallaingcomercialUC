@@ -31,7 +31,7 @@ function agregarOfg(sigla) {
 	if (!ofgs[sigla] || ofgElegido(sigla)) return;
 	horario.otros.push(ramoOfg(sigla, seccionConMenosTopes(sigla, ofgs[sigla].s).n));
 	dibujarHorario();
-	if (ofgDeReferencia()) mostrarMensaje("Agregamos " + ofgs[sigla].n + " con su horario de " + OFG.periodo + ". Confírmalo cuando Buscacursos publique " + OFERTA.periodo + ".");
+	if (ofgDeReferencia()) mostrarMensaje("Agregamos " + ofgs[sigla].n + " con su horario de " + OFG.periodo + ". Confirma el de " + OFERTA.periodo + " en Buscacursos.");
 }
 
 function cambiarSeccionOfg(sigla, n) {
@@ -103,7 +103,7 @@ function dibujarSelectorDeAreas() {
 	});
 	sel.property("value", areaOfg);
 	d3.select("#nota-ofg").text(ofgDeReferencia()
-		? "Buscacursos todavía no publica los OFG de " + OFERTA.periodo + ". Estos son los de " + OFG.periodo + ", con su horario de ese semestre, para que te hagas una idea."
+		? "Estos OFG y sus horarios son de " + OFG.periodo + ", para que te hagas una idea. Revisa en Buscacursos cuáles se dictan en " + OFERTA.periodo + "."
 		: "Los OFG de " + OFERTA.periodo + " que cuentan para tu malla.");
 }
 
