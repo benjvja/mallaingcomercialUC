@@ -29,6 +29,12 @@
 		});
 	}
 
+	// Nota inicial: opiniones recopiladas fuera de esta página (profes.js). No son votos y nunca se suman a ellos.
+	var iniciales = {};
+	EVALUACIONES_PROFES.profes.forEach(function(p) { if (p.nota && p.n) iniciales[p.slug] = p; });
+
+	function conComa(x) { return x.toFixed(1).replace(".", ","); }
+
 	function visibles() {
 		var palabras = normalizar(d3.select("#buscar-profe").property("value")).split(/\s+/).filter(Boolean);
 		var soloMios = d3.select("#solo-mis-profes").property("checked");
@@ -46,7 +52,10 @@
 
 	function pintarTarjeta(p) {
 		var t = d3.select(this), v = votos[p.id] || {};
-		t.select(".profe-prom").text(v.prom ? v.prom.toFixed(1).replace(".", ",") : "");
+		var ini = iniciales[p.id];
+		t.select(".profe-prom").text(v.prom ? conComa(v.prom) : "").attr("title", v.prom ? "Promedio de los votos de esta página" : null);
+		t.select(".profe-inicial").style("display", ini ? null : "none")
+			.text(ini ? "Nota inicial " + conComa(ini.nota) + " · " + (ini.n === 1 ? "1 opinión" : ini.n + " opiniones") : "");
 		t.select(".profe-n").text(textoVotos(p));
 		t.selectAll(".estrella")
 			.classed("llena", function(k) { return k <= (mios[p.id] || 0); })
@@ -68,6 +77,7 @@
 				return nombres.findIndex(function(m) { return normalizar(m) === normalizar(n); }) === i;
 			}).join(" · ");
 		});
+		nuevo.append("div").attr("class", "profe-inicial");
 		var pie = nuevo.append("div").attr("class", "profe-pie");
 		pie.append("div").attr("class", "estrellas").attr("role", "group")
 			.attr("aria-label", function(p) { return "Tu nota para " + p.nombre; })
@@ -102,12 +112,15 @@
 		});
 	}
 
-	Promise.all([pedirJSON("profes.json?v=2"), pedirJSON(API, { headers: { "X-Votante": votante } })]).then(function(r) {
+	Promise.all([pedirJSON("profes.json?v=3"), pedirJSON(API, { headers: { "X-Votante": votante } })]).then(function(r) {
 		nombresRamos = r[0].ramos;
 		profes = r[0].profes;
 		profes.forEach(function(p) {
 			p.texto = normalizar([p.nombre].concat(p.ramos, p.ramos.map(function(s) { return nombresRamos[s]; })).join(" "));
 		});
+		// Primero los que ya tienen alguna nota; dentro de cada grupo se mantiene el orden por apellido
+		var conNota = function(p) { return iniciales[p.id] || (r[1].votos[p.id] || {}).n; };
+		profes = profes.filter(conNota).concat(profes.filter(function(p) { return !conNota(p); }));
 		votos = r[1].votos;
 		mios = r[1].mios;
 		pintar();
