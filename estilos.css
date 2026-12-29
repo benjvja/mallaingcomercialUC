@@ -936,3 +936,10 @@ body.en-notas .malla-panel { position: absolute; left: 0; visibility: hidden; he
 	.recibida .mando { top: 8px; }
 	#recibida { position: static; }
 }
+
+/* ----- notas de profes (WikiComercial) ----- */
+.fila-notas { margin: 6px 0; }
+.notas-profe { display: inline-flex; flex-wrap: wrap; gap: 5px; }
+.nota-profe { padding: 3px 9px; border-radius: 8px; font-size: 12px; font-weight: 600; line-height: 1.45; color: #7a4b00; background: #fbf0d6; text-decoration: none; }
+.nota-profe:hover { background: #f6e4b8; }
+.oferta .fuente-notas { margin: 10px 0 14px; }

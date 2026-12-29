@@ -910,6 +910,7 @@ function dibujarOfertaDeMinor(info, sigla, oferta) {
 		div.append("strong").text("Sec. " + sec.n + " · " + (bloquesTexto(sec.h) || "horario por fijar"));
 		div.append("span").text((sec.a.length ? " · ay. " + bloquesTexto(sec.a) : "") + (sec.p ? " · " + sec.p : "") +
 			(sec.i ? " · en inglés" : "") + (evs.length ? ". " + evs.join(", ") : ". Fechas por fijar"));
+		agregarNotas(div, [sec], true);
 	});
 	var ya = estaElegido(sigla);
 	info.append("button").attr("type", "button").attr("class", "vidrio-btn btn-chico").attr("data-foco", "horario-" + sigla)

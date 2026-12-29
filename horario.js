@@ -523,6 +523,7 @@ function dibujarListaOferta() {
 		}
 		var detalle = f.c.s.length === 1 && bloquesTexto(f.c.s[0].h);
 		if (detalle) info.append("div").attr("class", "curso-req").text(detalle + (f.c.s[0].p ? " · " + f.c.s[0].p : ""));
+		agregarNotas(info, f.c.s, true);
 		if (!f.req.ok) {
 			info.append("div").attr("class", "curso-req").text(f.req.falta.length ? "Te falta: " + f.req.falta.join(", ") : "Pide: " + f.c.r);
 		}
@@ -705,6 +706,7 @@ function dibujarElegidos(ramos) {
 				horario.elegidos.forEach(function(e) { if (e.s === r.id) e.n = n; });
 				dibujarHorario();
 			});
+			if (!r.ofg) agregarNotas(tarjeta, [r.sec], true);
 		}
 		var fechas = tarjeta.append("ul").attr("class", "elegido-fechas");
 		function fila(tipo, cuando) {
