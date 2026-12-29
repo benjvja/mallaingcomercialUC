@@ -1,5 +1,6 @@
 /* ----- votación de profes ----- */
-#panel-profes { margin-top: 14px; padding: 22px; }
+#panel-profes { display: none; margin-top: 14px; padding: 22px; }
+body.en-profes #panel-profes { display: block; }
 #panel-profes h2 { margin: 0 0 4px; font-size: 22px; letter-spacing: -0.02em; }
 .profes-intro { margin: 0 0 14px; color: var(--tinta-2); font-size: 14.5px; line-height: 1.5; max-width: 760px; }
 #profes-lista {

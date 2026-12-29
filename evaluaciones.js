@@ -1,4 +1,4 @@
-// Muestra las notas de WikiComercial junto a cada profe. Requiere profes.js cargado antes.
+// Muestra junto a cada profe las notas de profes.js. Requiere profes.js cargado antes.
 (function () {
   var datos = EVALUACIONES_PROFES, porSlug = {};
   datos.profes.forEach(function (p) { porSlug[p.slug] = p; });
@@ -11,7 +11,7 @@
     }).filter(function (p, i, a) { return p && a.indexOf(p) === i; });
   };
 
-  // Devuelve un <span> con un enlace por profe evaluado, o null si no hay notas.
+  // Devuelve un <span> con una etiqueta por profe evaluado, o null si no hay notas.
   // Con conNombre, cada nota va precedida por el nombre del profe.
   window.notaProfe = function (textoProfe, conNombre) {
     var ps = fichasDe(textoProfe);
@@ -19,13 +19,11 @@
     var caja = document.createElement("span");
     caja.className = "notas-profe";
     ps.forEach(function (p) {
-      var a = document.createElement("a");
+      var a = document.createElement("span");
       a.className = "nota-profe";
-      a.href = datos.fuente + "/" + p.link;
-      a.target = "_blank";
-      a.rel = "noopener";
+      a.setAttribute("role", "img");
       a.textContent = (conNombre ? p.nombre + " " : "") + "★ " + coma(p.nota) + " (" + p.n + ")";
-      var det = [p.nombre + ": " + p.n + (p.n === 1 ? " evaluación" : " evaluaciones") + " en WikiComercial"];
+      var det = [p.nombre + ": " + p.n + (p.n === 1 ? " evaluación" : " evaluaciones")];
       [["claridad", "Claridad"], ["exigencia", "Exigencia"], ["disponibilidad", "Disponibilidad"]].forEach(function (k) {
         if (p[k[0]] != null) det.push(k[1] + " " + coma(p[k[0]]));
       });

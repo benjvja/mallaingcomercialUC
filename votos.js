@@ -1,5 +1,8 @@
 // Votación de profes. La lista está en profes.json y los votos los guarda servidor/index.js.
 (function() {
+	// El servidor de votos vive solo en el Worker. Desde cualquier otro dominio (pages.dev) se le pide a esa dirección.
+	var WORKER = "https://mallaingecouc.SUBDOMINIO.workers.dev";
+	var API = (/(^|\.)workers\.dev$|^localhost$/.test(location.hostname) ? "" : WORKER) + "/api/votos";
 	var panel = d3.select("#panel-profes");
 	var profes = [], nombresRamos = {}, votos = {}, mios = {};
 
@@ -7,9 +10,16 @@
 		return t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 	}
 
+	// Un voto por navegador: el identificador es al azar y no dice nada de la persona
+	var votante = storageGet("malla_votante");
+	if (!votante) {
+		votante = crypto.randomUUID();
+		storageSet("malla_votante", votante);
+	}
+
 	function pedirJSON(url, opciones) {
 		return fetch(url, opciones).then(function(r) {
-			// Donde no está el servidor de votos, /api responde una página y no JSON
+			// Si el servidor de votos no está, puede responder una página y no JSON
 			if ((r.headers.get("Content-Type") || "").indexOf("json") < 0) throw new Error("Sin servidor de votos");
 			return r.json().then(function(d) {
 				if (!r.ok) throw new Error(d.error);
@@ -76,9 +86,9 @@
 		var nota = mios[p.id] === k ? 0 : k;
 		d3.select(grupo).classed("enviando", true);
 		d3.select("#profes-aviso").text("");
-		pedirJSON("/api/votos", {
+		pedirJSON(API, {
 			method: "POST",
-			headers: { "Content-Type": "application/json" },
+			headers: { "Content-Type": "application/json", "X-Votante": votante },
 			body: JSON.stringify({ profe: p.id, nota: nota })
 		}).then(function(r) {
 			votos[p.id] = r.voto;
@@ -91,7 +101,7 @@
 		});
 	}
 
-	Promise.all([pedirJSON("profes.json?v=1"), pedirJSON("/api/votos")]).then(function(r) {
+	Promise.all([pedirJSON("profes.json?v=2"), pedirJSON(API, { headers: { "X-Votante": votante } })]).then(function(r) {
 		nombresRamos = r[0].ramos;
 		profes = r[0].profes;
 		profes.forEach(function(p) {
@@ -99,7 +109,6 @@
 		});
 		votos = r[1].votos;
 		mios = r[1].mios;
-		panel.style("display", null);
 		pintar();
 		d3.select("#buscar-profe").on("input", pintar);
 		d3.select("#solo-mis-profes").on("change", pintar);
@@ -107,5 +116,7 @@
 		document.addEventListener("click", function(e) {
 			if (d3.select("#solo-mis-profes").property("checked") && !panel.node().contains(e.target)) setTimeout(pintar, 0);
 		});
-	}).catch(function() { /* sin servidor de votos, la sección queda oculta */ });
+	}).catch(function() {
+		d3.select("#profes-aviso").text("La votación no está disponible en este momento. Recarga la página en un rato.");
+	});
 })();

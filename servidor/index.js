@@ -1,6 +1,6 @@
 /*
- * Votación de profes. Sin login: cada navegador recibe una cookie al azar y tiene un voto por profe,
- * que puede cambiar o quitar. Los votos viven en un Durable Object con SQLite.
+ * Votación de profes. Sin login: cada navegador se identifica con un código al azar (X-Votante) y tiene
+ * un voto por profe, que puede cambiar o quitar. Los votos viven en un Durable Object con SQLite.
  *
  *   GET  /api/votos                  -> { votos: { id: { n, prom } }, mios: { id: nota } }
  *   POST /api/votos { profe, nota }  -> { voto: { n, prom }, mio }   (nota 1 a 5; 0 quita el voto)
@@ -14,8 +14,8 @@ const MINIMO_PROMEDIO = 3;
 // Topes de votos nuevos por conexión y día. Son holgados porque el wifi de la UC lo comparte mucha gente.
 const MAX_POR_PROFE = 10;
 const MAX_POR_DIA = 300;
-const COOKIE = "votante";
-const UN_ANO = 60 * 60 * 24 * 365;
+// Además del propio Worker, los sitios que pueden usar la votación. Al estrenar un dominio, agregarlo aquí.
+const SITIOS = [/^https:\/\/([a-z0-9-]+\.)?mallaingecop\.pages\.dev$/];
 
 export class Votos extends DurableObject {
 	constructor(ctx, env) {
@@ -119,38 +119,46 @@ function conexionDe(request) {
 }
 
 function leerVotante(request) {
-	const m = (request.headers.get("Cookie") || "").match(new RegExp("(?:^|;\\s*)" + COOKIE + "=([0-9a-f-]{36})(?:;|$)"));
-	return m ? m[1] : null;
-}
-
-function json(datos, status = 200, headers = {}) {
-	return Response.json(datos, { status, headers: { "Cache-Control": "no-store", ...headers } });
+	const id = request.headers.get("X-Votante") || "";
+	return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id) ? id : null;
 }
 
 export default {
 	async fetch(request, env) {
 		const url = new URL(request.url);
+		const origen = request.headers.get("Origin");
+		const permitido = origen === url.origin || SITIOS.some((s) => s.test(origen || ""));
+		const cabeceras = { "Cache-Control": "no-store", Vary: "Origin" };
+		if (permitido) cabeceras["Access-Control-Allow-Origin"] = origen;
+		const json = (datos, status = 200) => Response.json(datos, { status, headers: cabeceras });
+
 		if (url.pathname !== "/api/votos") return json({ error: "No existe" }, 404);
+		if (request.method === "OPTIONS") {
+			return new Response(null, {
+				status: 204,
+				headers: {
+					...cabeceras,
+					"Access-Control-Allow-Methods": "GET, POST",
+					"Access-Control-Allow-Headers": "Content-Type, X-Votante",
+					"Access-Control-Max-Age": "86400"
+				}
+			});
+		}
 
 		const votos = env.VOTOS.get(env.VOTOS.idFromName("profes"));
-		let votante = leerVotante(request);
+		const votante = leerVotante(request);
 
 		if (request.method === "GET") return json(await votos.leer(votante));
-		if (request.method !== "POST") return json({ error: "Método no permitido" }, 405, { Allow: "GET, POST" });
-
-		// Que otra página no pueda votar a nombre de quien la visita
-		if (request.headers.get("Origin") !== url.origin) return json({ error: "Origen no permitido" }, 403);
+		if (request.method !== "POST") return json({ error: "Método no permitido" }, 405);
+		if (!permitido) return json({ error: "Origen no permitido" }, 403);
 
 		let cuerpo;
 		try { cuerpo = await request.json(); } catch (e) { cuerpo = null; }
 		const { profe, nota } = cuerpo || {};
-		if (!PROFES.has(profe) || !Number.isInteger(nota) || nota < 0 || nota > 5) return json({ error: "Voto inválido" }, 400);
+		if (!votante || !PROFES.has(profe) || !Number.isInteger(nota) || nota < 0 || nota > 5) return json({ error: "Voto inválido" }, 400);
 
-		votante = votante || crypto.randomUUID();
 		const r = await votos.votar(votante, conexionDe(request), profe, nota);
 		if (r.limite) return json({ error: "Hoy ya se votó demasiado desde esta conexión. Prueba mañana o con otra red." }, 429);
-		return json(r, 200, {
-			"Set-Cookie": `${COOKIE}=${votante}; Path=/api/; Max-Age=${UN_ANO}; HttpOnly; Secure; SameSite=Strict`
-		});
+		return json(r);
 	}
 };
