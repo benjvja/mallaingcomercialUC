@@ -1,15 +1,8 @@
 // Votación de profes. La lista está en profes.json y los votos los guarda servidor/index.js.
 (function() {
-	// El servidor de votos vive solo en el Worker. Desde cualquier otro dominio (pages.dev) se le pide a esa dirección,
-	// por ejemplo "https://mallaingecouc.<cuenta>.workers.dev". Mientras esté vacía, ahí no se muestra la pestaña.
-	var WORKER = "";
+	// El servidor de votos vive solo en el Worker. Desde cualquier otro dominio (pages.dev) se le pide a esa dirección.
+	var WORKER = "https://mallaingecouc.nunezbenja39.workers.dev";
 	var enWorker = /(^|\.)workers\.dev$|^localhost$/.test(location.hostname);
-	if (!enWorker && !WORKER) {
-		d3.select(".vista-btn[data-vista=profes]").remove();
-		d3.select(".mando").style("grid-template-columns", "repeat(4, 1fr)");
-		if (estado.vista === "profes") elegirVista("oficial");
-		return;
-	}
 	var API = (enWorker ? "" : WORKER) + "/api/votos";
 	var panel = d3.select("#panel-profes");
 	var profes = [], nombresRamos = {}, votos = {}, mios = {};
