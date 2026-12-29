@@ -4,6 +4,8 @@
  * Cada curso: s = sigla, n = nombre, c = créditos, r = requisitos (texto UC: "y", "o", paréntesis,
  * "(c)" = correquisito), m = 1 si es curso mínimo del minor, eq = cursos equivalentes (no se pueden
  * contar ambos), nota = advertencia.
+ * Cuatro cursos pedían solo siglas de planes antiguos, que nadie de Admisión 2024 puede cumplir. Se les sumó la
+ * sigla actual: EAA200E y EAA2841 según el Material Docente 1-2027; EAA209D y EAA209C porque EAA200B hoy es EAA2410.
  */
 const MINORS = {
  "INN": {
@@ -16,7 +18,7 @@ const MINORS = {
     "s": "EAA209D",
     "n": "Fundamentos del Emprendimiento y la Innovación",
     "c": 10,
-    "r": "EAA200B o EAA201E",
+    "r": "EAA2410 o EAA200B o EAA201E",
     "m": 1,
     "eq": [
      "EAA2091"
@@ -50,7 +52,7 @@ const MINORS = {
     "s": "EAA200E",
     "n": "Decisiones Difíciles",
     "c": 10,
-    "r": "(EAA200B y EAA208P) o EAE210B"
+    "r": "EAE2110 o EAE210B"
    },
    {
     "s": "EAA203E",
@@ -68,7 +70,7 @@ const MINORS = {
     "s": "EAA209C",
     "n": "Estrategias de Negociación",
     "c": 10,
-    "r": "EAA200B o (EAA201E y EAA210E)"
+    "r": "EAA2410 o EAA200B o (EAA201E y EAA210E)"
    },
    {
     "s": "EAA284A",
@@ -146,7 +148,7 @@ const MINORS = {
     "s": "EAA2841",
     "n": "Sociedad Civil y Filantropía",
     "c": 10,
-    "r": "EAA2230 o EAA218A o EAA200B"
+    "r": "EAA2230 o EAA2410 o EAA218A o EAA200B"
    },
    {
     "s": "EAE2113",
@@ -424,7 +426,7 @@ const MINORS = {
     "s": "EAA200E",
     "n": "Decisiones Difíciles",
     "c": 10,
-    "r": "(EAA200B y EAA208P) o EAE210B",
+    "r": "EAE2110 o EAE210B",
     "m": 1
    },
    {
@@ -438,7 +440,7 @@ const MINORS = {
     "s": "EAA2841",
     "n": "Sociedad Civil y Filantropía",
     "c": 10,
-    "r": "EAA2230 o EAA218A o EAA200B"
+    "r": "EAA2230 o EAA2410 o EAA218A o EAA200B"
    },
    {
     "s": "EAE2113",
@@ -858,7 +860,7 @@ const MINORS = {
     "s": "EAA2841",
     "n": "Sociedad Civil y Filantropía",
     "c": 10,
-    "r": "EAA2230 o EAA218A o EAA200B"
+    "r": "EAA2230 o EAA2410 o EAA218A o EAA200B"
    },
    {
     "s": "EAE2111",
@@ -962,7 +964,7 @@ const MINORS = {
     "s": "EAA200E",
     "n": "Decisiones Difíciles",
     "c": 10,
-    "r": "(EAA200B y EAA208P) o EAE210B"
+    "r": "EAE2110 o EAE210B"
    },
    {
     "s": "EAA205B",
@@ -986,13 +988,13 @@ const MINORS = {
     "s": "EAA209C",
     "n": "Estrategias de Negociación",
     "c": 10,
-    "r": "EAA200B o (EAA201E y EAA210E)"
+    "r": "EAA2410 o EAA200B o (EAA201E y EAA210E)"
    },
    {
     "s": "EAA209D",
     "n": "Fundamentos del Emprendimiento y la Innovación",
     "c": 10,
-    "r": "EAA200B o EAA201E",
+    "r": "EAA2410 o EAA200B o EAA201E",
     "eq": [
      "EAA2091"
     ]
@@ -1152,7 +1154,7 @@ const MINORS = {
     "s": "EAA2841",
     "n": "Sociedad Civil y Filantropía",
     "c": 10,
-    "r": "EAA2230 o EAA218A o EAA200B"
+    "r": "EAA2230 o EAA2410 o EAA218A o EAA200B"
    },
    {
     "s": "EAA284A",

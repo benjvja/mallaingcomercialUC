@@ -140,11 +140,13 @@ function revisarRequisitos(sigla, hechos) {
 		return res;
 	}
 	if (!c.r) return res;
-	res.ok = compilarRequisito(c.r)(hechos);
+	var requisito = compilarRequisito(c.r);
+	res.ok = requisito(hechos);
 	var siglas = c.r.match(/[A-Z]{3}\d{3}[A-Z0-9]?(\(c\))?/g) || [];
 	if (!res.ok) {
 		var conocidas = siglas.filter(function(s) { return all_ramos[s.slice(0, 7).replace("(", "")]; });
 		res.dudoso = !conocidas.length;
+		if (!res.dudoso) res.falta = requisito.falta(hechos);
 	} else if (/\(c\)/.test(c.r) && !compilarRequisito(c.r.replace(/\(c\)/g, ""))(conElegidos)) {
 		res.junto = siglas.filter(function(s) { return /\(c\)/.test(s); })
 			.map(function(s) { return s.replace("(c)", ""); })

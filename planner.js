@@ -209,7 +209,9 @@ function cerrarPopover() {
 
 // Aprueba un ramo junto con todo lo que pide
 function aprobarConRequisitos(r) {
-	requisitosDe(r).forEach(function(q) { if (!q.isApproved()) aprobarConRequisitos(q); });
+	// si el requisito da alternativas ("A o B"), basta con una
+	var piden = r.reqFn ? r.reqFn.falta(siglasAprobadas()).map(function(s) { return all_ramos[s]; }).filter(Boolean) : requisitosDe(r);
+	piden.forEach(function(q) { if (!q.isApproved()) aprobarConRequisitos(q); });
 	if (!r.isApproved()) r.approveRamo(true);
 }
 

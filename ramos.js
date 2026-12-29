@@ -96,7 +96,7 @@ function Ramo(nombre, sigla, creditos, sector, prer, id, colorBySector, coreq) {
 	// Nombres de los requisitos que faltan
 	this.faltantes = function(hechos) {
 		hechos = hechos || siglasAprobadas();
-		if (self.reqFn) return self.reqFn(hechos) ? [] : ["sus requisitos"];
+		if (self.reqFn) return self.reqFn.falta(hechos).map(function(s) { return all_ramos[s] ? all_ramos[s].nombre : s; });
 		return self.prer.filter(function(p) {
 			var opciones = Array.isArray(p) ? p : [p];
 			return opciones.some(function(s) { return all_ramos[s]; }) &&

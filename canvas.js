@@ -188,27 +188,31 @@ function cursoMinor(sigla) {
 
 /* ---------- requisitos con texto UC ("A o (B y C(c))") ---------- */
 
-// Devuelve una función (aprobados) => bool. Los correquisitos "(c)" no bloquean.
+// Devuelve una función (aprobados) => bool, con .falta(aprobados) => [siglas] (el camino más corto para cumplir).
+// Los correquisitos "(c)" no bloquean.
 function compilarRequisito(texto) {
 	var tokens = (texto || "").match(/[A-Z]{3}\d{3}[A-Z0-9]?(\(c\))?|\(|\)|\by\b|\bo\b/g) || [];
 	var pos = 0;
+	function nada() { return []; }
+	// Una sigla que no está en la malla (de otro plan o carrera) es el último camino a mostrar
+	function costo(siglas) {
+		return siglas.reduce(function(t, s) { return t + (all_ramos[s] ? 1 : 100); }, 0);
+	}
 	function expr() {
-		var f = term();
-		while (tokens[pos] === "o") {
-			pos++;
-			var a = f, b = term();
-			f = (function(a, b) { return function(ap) { return a(ap) || b(ap); }; })(a, b);
-		}
-		return f;
+		var ramas = [term()];
+		while (tokens[pos] === "o") { pos++; ramas.push(term()); }
+		return ramas.length === 1 ? ramas[0] : function(ap) {
+			return ramas.map(function(f) { return f(ap); }).reduce(function(a, b) { return costo(b) < costo(a) ? b : a; });
+		};
 	}
 	function term() {
-		var f = factor();
-		while (tokens[pos] === "y") {
-			pos++;
-			var a = f, b = factor();
-			f = (function(a, b) { return function(ap) { return a(ap) && b(ap); }; })(a, b);
-		}
-		return f;
+		var partes = [factor()];
+		while (tokens[pos] === "y") { pos++; partes.push(factor()); }
+		return partes.length === 1 ? partes[0] : function(ap) {
+			return partes.reduce(function(l, f) {
+				return l.concat(f(ap).filter(function(s) { return l.indexOf(s) === -1; }));
+			}, []);
+		};
 	}
 	function factor() {
 		var t = tokens[pos++];
@@ -217,12 +221,13 @@ function compilarRequisito(texto) {
 			if (tokens[pos] === ")") pos++;
 			return f;
 		}
-		if (!t) return function() { return true; };
-		if (/\(c\)$/.test(t)) return function() { return true; };
-		return function(ap) { return ap.has(t); };
+		if (!t || /\(c\)$/.test(t)) return nada;
+		return function(ap) { return ap.has(t) ? [] : [t]; };
 	}
-	if (!tokens.length) return function() { return true; };
-	try { return expr(); } catch (e) { return function() { return true; }; }
+	var falta = tokens.length ? expr() : nada;
+	function cumple(ap) { return !falta(ap).length; }
+	cumple.falta = falta;
+	return cumple;
 }
 
 /* ---------- dibujo de la malla ---------- */
