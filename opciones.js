@@ -5,8 +5,8 @@
  */
 var LETRAS = ["A", "B", "C"];
 var opciones = { activa: "A", lista: { A: horario, B: { elegidos: [], otros: [] }, C: { elegidos: [], otros: [] } } };
-// NRC por sección ("EAA2210-1"). El Material Docente no los trae: los escribe cada alumno.
-// Si algún día vienen en oferta.js (campo "nrc" de la sección), se usan esos.
+// NRC por sección ("EAA2210-1") que escribió o pegó el alumno, para los ramos que no lo traen.
+// Los de la Facultad vienen en oferta.js (campo "nrc" de la sección, sacado de Buscacursos) y se usan esos.
 var nrcs = {};
 
 function guardarOpciones() { storageSet("malla_opciones", JSON.stringify(opciones)); }
@@ -76,7 +76,7 @@ function repetidaEn(r, l) {
 
 function copiarNrcs(l) {
 	var ramos = ramosEnOrden(l), con = ramos.filter(nrcDe);
-	if (!con.length) return mostrarMensaje("Primero escribe los NRC de la opción " + l + ". Salen en Buscacursos.");
+	if (!con.length) return mostrarMensaje("Primero escribe los NRC de la opción " + l + ". Aparecen en Buscacursos.");
 	var faltan = ramos.length - con.length;
 	var listo = function() {
 		mostrarMensaje("Copiamos " + (con.length === 1 ? "1 NRC" : con.length + " NRC") + " de la opción " + l + "." +
@@ -151,6 +151,7 @@ function dibujarTarjetasOpciones() {
 				.attr("placeholder", "-----").attr("data-nrc", clave).attr("data-foco", "nrc-" + l + "-" + clave)
 				.attr("aria-label", "NRC de " + r.nombre + (r.ofg ? ", sección " + r.ofg.n : r.otro ? "" : ", sección " + r.sec.n))
 				.property("value", nrcDe(r)).property("readOnly", !!r.sec.nrc)
+				.on("focus", function() { if (this.readOnly) this.select(); })
 				.on("input", function() {
 					var campoActual = this, v = this.value.replace(/\D/g, "");
 					this.value = v;

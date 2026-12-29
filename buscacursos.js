@@ -19,7 +19,7 @@ function leerBuscacursos(texto) {
 		var datos = (campus < 0 ? [] : campos.slice(0, campus)).filter(function(c) {
 			return !/^(S[IÍ]|NO|,)$/i.test(c) && !FORMATOS_BC.test(c) && !/^(Artes|Humanidades|Salud y Bienestar|Ciencia y Tec.*|Ecolog.*|Formaci[oó]n (Teol|Filos).*|Ciencias Sociales|Pensamiento Mat.*)$/i.test(c);
 		});
-		var r = { nrc: x.nrc, s: x.s, n: +sec[1], nombre: datos[0] || x.s, p: datos.slice(1, 3).join(" / "), c: parseInt(campos[campus + 1], 10), h: [], a: [] };
+		var r = { nrc: x.nrc, s: x.s, n: +sec[1], nombre: datos[0] || x.s, p: datos.slice(1, 3).join(" / ").replace(/,(?= \/|$)/g, ""), c: parseInt(campos[campus + 1], 10), h: [], a: [] };
 		var re = /(?:^|\s)([LMWJVS](?:-[LMWJVS])*):([1-9](?:,[1-9])*)\s+([A-Z]{3,4})/g, b;
 		while ((b = re.exec(trozo))) {
 			var destino = TIPOS_AYUDANTIA.test(b[3]) ? r.a : r.h, tramos = [];
@@ -45,32 +45,52 @@ function mismosBloques(a, b) {
 function usarBuscacursos(texto) {
 	var filas = leerBuscacursos(texto), caja = d3.select("#pegado-resultado").html("");
 	if (!filas.length) return caja.append("p").attr("class", "curso-nota").text("No encontramos ramos en ese texto. Selecciona la tabla de resultados completa, con la columna NRC.");
-	var guardados = 0, distintos = [], nuevas = [], fuera = [];
+	var guardados = 0, distintos = [], nuevas = [], fuera = [], otroNrc = [];
 	filas.forEach(function(f) {
 		var sec = seccion(f.s, f.n);
 		if (!OFERTA.cursos[f.s]) return fuera.push(f);
 		guardados++;
 		if (!sec) nuevas.push(f);
-		else if (f.h.length && !mismosBloques(f.h, sec.h)) distintos.push([f, sec]);
+		else {
+			// clases y ayudantías juntas: a veces Buscacursos llama clase a lo que el Material Docente llama ayudantía
+			if (f.h.length && !mismosBloques(f.h.concat(f.a), sec.h.concat(sec.a))) distintos.push([f, sec]);
+			if (sec.nrc && sec.nrc !== f.nrc) otroNrc.push([f, sec]);
+		}
 	});
 	// si casi nada calza, lo más probable es que haya copiado otro semestre: esos NRC no sirven
 	if (distintos.length >= 2 && distintos.length > guardados / 2) {
 		return caja.append("p").attr("class", "curso-nota").text("Casi todos esos horarios son distintos a los de " + OFERTA.periodo + ". Revisa que en Buscacursos esté elegido ese semestre. No guardamos ningún NRC.");
 	}
-	filas.forEach(function(f) { if (OFERTA.cursos[f.s]) nrcs[f.s + "-" + f.n] = f.nrc; });
+	var puestos = 0;
+	filas.forEach(function(f) {
+		var sec = seccion(f.s, f.n);
+		if (!sec || sec.nrc) return;
+		nrcs[f.s + "-" + f.n] = f.nrc;
+		puestos++;
+	});
 	storageSet("malla_nrc", JSON.stringify(nrcs));
 	dibujarOpciones();
 	caja = d3.select("#pegado-resultado");
-	if (guardados) caja.append("p").append("strong").text("Guardamos " + (guardados === 1 ? "1 NRC" : guardados + " NRC") + ". Ya aparecen en tus opciones.");
+	if (puestos) caja.append("p").append("strong").text("Guardamos " + (puestos === 1 ? "1 NRC" : puestos + " NRC") + ". Ya aparecen en tus opciones.");
+	else if (guardados > nuevas.length && !otroNrc.length) caja.append("p").append("strong").text("Los NRC de la Facultad que pegaste son los mismos que ya tiene la malla.");
+	if (otroNrc.length) {
+		var cambios = caja.append("div").attr("class", "tope-req");
+		cambios.append("p").text("Ojo, estas secciones tienen otro NRC en lo que pegaste. Confirma cuál es antes de inscribir:");
+		cambios = cambios.append("ul");
+		otroNrc.forEach(function(d) {
+			cambios.append("li").text(nombreCorto(OFERTA.cursos[d[0].s].n) + ", sección " + d[0].n + ": " + d[0].nrc + " en vez de " + d[1].nrc + ".");
+		});
+	}
 	if (distintos.length) {
 		var ul = caja.append("div").attr("class", "tope-req");
 		ul.append("p").text("Ojo, estas secciones tienen otro horario en Buscacursos que en el Material Docente:");
 		ul = ul.append("ul");
 		distintos.forEach(function(d) {
-			ul.append("li").text(nombreCorto(OFERTA.cursos[d[0].s].n) + ", sección " + d[0].n + ": " + bloquesTexto(d[0].h) + " en vez de " + (bloquesTexto(d[1].h) || "por fijar") + ".");
+			ul.append("li").text(nombreCorto(OFERTA.cursos[d[0].s].n) + ", sección " + d[0].n + ": " + bloquesTexto(d[0].h.concat(d[0].a)) + " en vez de " + (bloquesTexto(d[1].h.concat(d[1].a)) || "por fijar") + ".");
 		});
 	}
-	if (nuevas.length) caja.append("p").text("Hay secciones que no están en el Material Docente: " + nuevas.map(function(f) { return nombreCorto(OFERTA.cursos[f.s].n) + " " + f.n; }).join(", ") + ".");
+	if (nuevas.length) caja.append("p").text("Hay secciones que no están en el Material Docente: " + nuevas.slice(0, 5).map(function(f) { return nombreCorto(OFERTA.cursos[f.s].n) + " " + f.n; }).join(", ") +
+		(nuevas.length > 5 ? " y " + (nuevas.length - 5) + " más" : "") + ".");
 	if (!fuera.length) return;
 	caja.append("p").text("De otras facultades, para agregar a la opción " + opciones.activa + ":");
 	var lista = caja.append("div").attr("class", "pegado-lista");

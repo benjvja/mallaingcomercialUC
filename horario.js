@@ -714,6 +714,7 @@ function dibujarElegidos(ramos) {
 			li.append("span").text(tipo);
 			li.append("strong").text(cuando);
 		}
+		if (nrcDe(r)) fila("NRC", nrcDe(r));
 		if (!r.sec.t.length && !r.otro) fila("Pruebas", "por fijar");
 		evaluacionesDe(r.sec).forEach(function(ev) { fila(ev.tipo, fechaTexto(ev.fecha) + (ev.hora ? ", " + ev.hora : "")); });
 		if (!r.sec.e && !r.otro) fila("Examen", "por fijar");
